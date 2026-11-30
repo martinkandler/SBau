@@ -455,3 +455,18 @@ button.danger,.danger{color:var(--action-danger,#264562)!important}
 .field-sketch canvas{touch-action:none}
 
 .dlg-input{display:grid;gap:6px;margin:12px 0}.dlg-input input{min-width:0;padding:8px}.dlg-text{white-space:pre-line;overflow-wrap:anywhere}
+
+/* Bearbeitung und Prüfung des Feldaufmaßes */
+.dossier-actions,.field-sketch-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field-sketch-expand{margin-inline-start:auto}
+.field-sketch-expanded{position:fixed;inset:0;z-index:10002;margin:0;padding:12px;display:flex;flex-direction:column;align-items:stretch;overflow:auto;background:var(--surface,#fff);overscroll-behavior:contain;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.field-sketch-expanded .field-sketch-paper{width:min(100%,calc((100dvh - 190px)*10/7));min-width:min(100%,460px);max-width:1400px;align-self:center}
+.field-sketch-expanded .field-sketch-controls button,.field-sketch-expanded .editor-tools button{min-width:42px;min-height:42px}
+.field-sketch-expanded>button:last-child{align-self:flex-start}
+.field-sketch canvas[aria-label]{cursor:crosshair}
+.field-sketch-controls input[type=checkbox]{width:auto;flex:none}
+.accounting-review{width:min(1050px,96vw)}
+.accounting-review-table{overflow-x:auto;margin-block:12px}
+.accounting-review-table th,.accounting-review-table td{vertical-align:top}
+.accounting-review-issues{padding-inline-start:18px;margin:6px 0;color:var(--link-text,#1f5f9c)}
+.missing-attachment{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-block:5px}

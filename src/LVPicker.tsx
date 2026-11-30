@@ -1,3 +1,4 @@
+import {lvKind} from './lvKind';
 import {useState} from 'react';
 import {ChevronDown,ChevronRight,X} from 'lucide-react';
 import type {LVPosition} from './db';
@@ -6,7 +7,7 @@ export function buildLVTree(positions:LVPosition[]):Node[]{
  const roots:Node[]=[];
  for(const kind of ['Vertrag','Nachtrag']){
   const root:Node={key:kind,label:kind==='Vertrag'?'Hauptleistungsverzeichnis':'Nachtragsleistungsverzeichnis',children:[]};roots.push(root);
-  const rows=positions.filter(p=>(p.kind==='Nachtrag'?'Nachtrag':'Vertrag')===kind);
+  const rows=positions.filter(p=>lvKind(p.kind)===kind);
   const groups=new Map<string,Node>();
   const ensure=(path:string):Node=>{const existing=groups.get(path);if(existing)return existing;const parent=path.includes('.')?ensure(path.slice(0,path.lastIndexOf('.'))):root;const n:Node={key:kind+':'+path,label:path,children:[]};groups.set(path,n);parent.children.push(n);return n};
   for(const p of rows){const path=p.oz.replace(/\.+$/,'');if(p.rowType==='Titel'||p.rowType==='Untertitel'){ensure(path).label=p.oz+' '+p.text;continue}const parent=path.includes('.')?ensure(path.slice(0,path.lastIndexOf('.'))):root;parent.children.push({key:p.id,label:p.oz+' – '+p.text,children:[],position:p})}

@@ -1,6 +1,6 @@
 import {db,defaults,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type AsBuiltChange,type PlanRevision,type AccountingSheet,type AccountingEntry,type LVImportRecord} from './db';
 import {demoPlans, demoPhotos, demoDocuments, demoRevision, loadDemoAssets, PDF} from './demoAssets';
-export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0403';
+export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0404';
 const demo=(id:string)=>`${DEMO_ID}-${id}`;
 const buildingDefs=[['BR01','Eisenbahnbrücke – Überbau'],['WL01','Widerlager West'],['WO01','Widerlager Ost'],['ENT01','Straßenentwässerung']];
 const partDefs=[['ÜB01','Stahlbetonüberbau',0],['KP01','Brückenkappe Nord',0],['KP02','Brückenkappe Süd',0],['LG01','Lager West',0],['LG02','Lager Ost',0],['W01','Widerlagerwand West',1],['F01','Fundament West',1],['FL01','Flügelwand West Nord',1],['FL02','Flügelwand West Süd',1],['W02','Widerlagerwand Ost',2],['F02','Fundament Ost',2],['FL03','Flügelwand Ost Nord',2],['FL04','Flügelwand Ost Süd',2],['DN01','Entwässerungsleitung Nord',3],['DN02','Entwässerungsleitung Süd',3],['SCH01','Kontrollschacht 01',3],['SCH02','Kontrollschacht 02',3],['RIN01','Straßenablauf',3]] as const;
@@ -56,7 +56,7 @@ export async function ensureDemoProject(reset=false){
  const asset = await loadDemoAssets();
  const now = Date.now();
  const project:Project={
-  id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0403', contract:'MUSTER-2026-0403',
+  id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0404', contract:'MUSTER-2026-0404',
   client:'Fiktive Stadt Neustadt', contractor:'Musterbau Ingenieurbau GmbH (fiktiv)',
   description:'Fiktiver Ersatzneubau einer Eisenbahnüberführung über die Lindenstraße mit Musterplänen, KI-generierter Fotodokumentation und Abrechnungsnachweisen.',
   location:'Neustadt (fiktiver Ort)', start:'2026-03-01', end:'2027-02-28', contact:'Demo-Projektteam',

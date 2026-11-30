@@ -1,10 +1,7 @@
-# 0.40.3 – Bedienung und Musterprojekt
+# 0.40.4 – Vom Plan zur Abrechnung
 
-- Sichtbare Button-Rahmen, blaue und neutrale Oberflächen, Hinweise und Meldungen als Pop-ups.
-- Fotos nach Bauwerk und Bauteil filtern und sortieren. PDF-Berichte bekommen ein Deckblatt mit Titel, Bauvorhaben und ausgewählten Zuordnungen.
-- Zeichenwerkzeuge als Icons. Exportmenüs bündeln die jeweils verfügbaren Formate.
-- Planverwaltung mit Gesamtliste, Bauwerks- und Bauteilansicht sowie Mehrfachzuordnungen. Planlisten in Planviewer und Bestandsplanung behalten ihre Auflistung.
-- Flächen im Planviewer öffnen das zugehörige Objekt. Die Bauteilakte bündelt Bestandsänderungen nach Änderungsnummer. Änderungen lassen sich im Bestandsplan einzeln ausblenden.
-- Fotos im Feldaufmaß lassen sich verschieben, proportional skalieren und löschen. Die Nummerierung läuft projektweit über alle Abrechnungszettel.
-- LV im Bereichsmenü sichtbar. Das Dashboard zeigt Abrechnungszettel, Leistungen und Feldaufmaße.
-- Aktualisiertes Musterprojekt DEMO-0403 mit einklappbaren Übungen, passenden Bauteilkategorien und Beispieldaten für die neuen Funktionen.
+- Leistungen aus der Bauteilakte erfassen. Bauwerk, Bauteil und zuletzt geöffneter Plan sind vorausgewählt. Abrechnungszettel, LV-Position und Anlagen bleiben wählbar.
+- Feldaufmaß-Skizze groß öffnen und mit Maus, Finger oder Stift bearbeiten. Beim Verwerfen geänderter Leistungsdaten erscheint eine Rückfrage.
+- Abrechnungszettel vor PDF- und ZIP-Export prüfen. Die Übersicht zeigt OZ, Menge, Einheit, Feldaufmaß und Anlagen je Leistung. Fehlende Anlagen lassen sich direkt am Eintrag korrigieren.
+- Planviewer merkt sich die zuletzt betrachtete Seite, den Ausschnitt und die Sichtbarkeit der Markierungen je Plan während der Sitzung.
+- Im Musterprojekt DEMO-0404 lässt sich der Ablauf am Fundament F01 mit der LV-Position „Fundamentbeton C30/37“ prüfen. Der Plan „Baustelleneinrichtung und Verkehrsführung“ enthält zwei Seiten für den Rückkehrtest.

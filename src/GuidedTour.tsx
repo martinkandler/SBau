@@ -144,6 +144,14 @@ export const TOUR_STEPS:TourStep[]=[
   },
   {
     "chapter": "Leistungsverzeichnis und Abrechnung",
+    "title": "Leistung aus der Bauteilakte erfassen",
+    "description": "In der Bauteilakte öffnet „Leistung erfassen“ den Abrechnungseditor mit vorausgewähltem Bauwerk, Bauteil und zuletzt geöffnetem Plan.",
+    "area": "Bauteile",
+    "selector": ".parts-layout",
+    "task": "Öffne Fundament F01 und erfasse eine Leistung für Fundamentbeton C30/37."
+  },
+  {
+    "chapter": "Leistungsverzeichnis und Abrechnung",
     "title": "LV importieren",
     "description": "GAEB/RIBX81, XML, Excel und CSV können über die Importvorschau eingelesen werden. Prüfen Sie Mengen, Einheiten und Preise vor der Bestätigung.",
     "area": "Leistungsverzeichnis",
@@ -199,7 +207,7 @@ export const TOUR_STEPS:TourStep[]=[
     "description": "Feldaufmaß erstellen aktivieren, wenn ein separates Aufmaßblatt erforderlich ist. Die Gewerke werden automatisch aus den Bauteilkategorien ermittelt.",
     "area": "Abrechnung",
     "selector": ".accounting-sheet-panel",
-    "task": "Öffnen Sie die erste Musterleistung und prüfe das aktivierte Feldaufmaß."
+    "task": "Öffne das Feldaufmaß für Fundament F01 und teste die vergrößerte Skizze."
   },
   {
     "chapter": "Leistungsverzeichnis und Abrechnung",

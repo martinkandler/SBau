@@ -4,8 +4,8 @@ import React,{useEffect,useState} from 'react';
 import {db,type Part,type Photo,type ConstructionDocument,type AsBuiltChange,type Plan,type PartCheck} from './db';
 import {detectEvidence} from './evidence';
 
-type Props={part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
-export default function PartDossier({part,photos,documents,plans,onOpenPhotos,onOpenDocuments,onOpenPlan}:Props){
+type Props={onRecordWork:()=>void;part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
+export default function PartDossier({part,photos,documents,plans,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
  const [tab,setTab]=useState<'status'|'photos'|'documents'|'changes'>('status');
  const [checks,setChecks]=useState<PartCheck[]>([]);
  const [saving,setSaving]=useState(false);
@@ -21,7 +21,7 @@ export default function PartDossier({part,photos,documents,plans,onOpenPhotos,on
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id)).sort((a,b)=>b.created-a.created);
  useEffect(()=>{let alive=true;db.asBuilt.where('partId').equals(part.id).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
  useEffect(()=>{const next:Record<string,string>={};for(const p of partPhotos)next[p.id]=URL.createObjectURL(p.annotation||p.original);for(const d of partDocs)next[d.id]=URL.createObjectURL(d.original);setUrls(next);return()=>Object.values(next).forEach(URL.revokeObjectURL)},[photos,documents,part.id]);
- return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button></div>
+ return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><div className="dossier-actions"><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button><button type="button" className="primary" onClick={onRecordWork}>Leistung erfassen</button></div></div>
  <div className="dossier-progress" aria-label={`Dokumentationsstand ${percentage} Prozent`}><div><strong>Dokumentationsstand: {percentage}%</strong><span>{completed} von {checklist.length} Nachweisen bestätigt</span></div><progress value={completed} max={checklist.length}/></div>
  <p className="dossier-status-hint">Automatisch erkannt: {automatic.size} von 6 Nachweisarten. Die Erkennung basiert auf Zuordnung und Dokumentart, nicht auf einer fachlichen Prüfung. Manuelle Häkchen bleiben unabhängig davon.</p><div className="dossier-stats"><span><strong>{partPhotos.length}</strong> Fotos</span><span><strong>{partDocs.length}</strong> Dokumente</span><span><strong>{changes.length}</strong> Bestandsänderungen</span></div>
  <div className="dossier-tabs" role="tablist" aria-label="Inhalt der Bauteilakte">{([['status','Status'],['photos','Fotos'],['documents','Dokumente'],['changes','Bestandsänderungen']] as const).map(([id,label])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} key={id} onClick={()=>setTab(id)}>{label}</button>)}</div>
