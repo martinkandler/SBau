@@ -1,6 +1,6 @@
 import {createPortal} from 'react-dom';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {AlertTriangle,CheckCircle2,Info,X,XCircle} from 'lucide-react';
+import {AlertTriangle,Info,X} from 'lucide-react';
 
 /*
  * Einheitliche Dialoge für sbau.akte.
@@ -15,7 +15,7 @@ import {AlertTriangle,CheckCircle2,Info,X,XCircle} from 'lucide-react';
 export type ConfirmOptions={confirmLabel?:string;cancelLabel?:string;danger?:boolean};
 export type ToastKind='success'|'error'|'info';
 
-type ConfirmRequest={id:number;message:string;options:ConfirmOptions;resolve:(value:boolean)=>void};
+type ConfirmRequest={id:number;message:string;options:ConfirmOptions;resolve:(value:boolean)=>void;acknowledge?:boolean;input?:{label:string;initial:string;resolve:(value:string|null)=>void}};
 type ToastItem={id:number;message:string;kind:ToastKind};
 
 let nextId=1;
@@ -29,11 +29,20 @@ export function confirmDialog(message:string,options:ConfirmOptions={}):Promise<
   return new Promise<boolean>(resolve=>listener({id:nextId++,message,options,resolve}));
 }
 
-/** Zeigt eine kurze, nicht blockierende Meldung. */
+/** Zeigt eine Meldung, bis sie bestätigt wird. */
 export function notify(message:string,kind:ToastKind='info'){
   const listener=toastListener;
   if(!listener){window.alert(message);return}
   listener({id:nextId++,message,kind});
+}
+
+export function requestText(message:string,label:string,initial=''):Promise<string|null>{
+ const listener=confirmListener;
+ if(!listener)return Promise.resolve(null);
+ return new Promise(resolve=>listener({
+  id:nextId++,message,options:{confirmLabel:'Übernehmen',danger:false},resolve:()=>{},
+  input:{label,initial,resolve},
+ }));
 }
 
 const destructive=/löschen|entfern|überschreib/i;
@@ -52,6 +61,9 @@ function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:bo
   const split=message.indexOf('? ');
   const heading=split>=0?message.slice(0,split+1):message;
   const detail=split>=0?message.slice(split+2):'';
+  const [input,setInput]=useState(request.input?.initial||'');
+  const inputRef=useRef<HTMLInputElement>(null);
+  const closeButton=useRef<HTMLButtonElement>(null);
   const cancelRef=useRef<HTMLButtonElement>(null);
   const okRef=useRef<HTMLButtonElement>(null);
   const closeRef=useRef(onClose);
@@ -60,76 +72,56 @@ function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:bo
   useEffect(()=>{
     const previous=document.activeElement as HTMLElement|null;
     // Bei Löschvorgängen liegt der Fokus auf „Abbrechen“, damit Enter nichts Unwiderrufliches auslöst.
-    (danger?cancelRef:okRef).current?.focus();
+    (request.input?inputRef:danger&&!request.acknowledge?cancelRef:okRef).current?.focus();
     const onKey=(e:KeyboardEvent)=>{
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRef.current(false);return}
       if(e.key!=='Tab')return;
-      const first=cancelRef.current,last=okRef.current;
-      if(!first||!last)return;
-      const current=document.activeElement;
-      if(e.shiftKey&&current===first){e.preventDefault();last.focus()}
-      else if(!e.shiftKey&&current===last){e.preventDefault();first.focus()}
-      else if(current!==first&&current!==last){e.preventDefault();first.focus()}
+      const controls=[closeButton.current,inputRef.current,cancelRef.current,okRef.current].filter(
+        (control):control is HTMLButtonElement|HTMLInputElement=>!!control&&!control.disabled,
+      );
+      const first=controls[0],last=controls.at(-1);
+      const current=document.activeElement as HTMLButtonElement|HTMLInputElement;
+      if(e.shiftKey&&current===first){e.preventDefault();last?.focus()}
+      else if(!e.shiftKey&&current===last){e.preventDefault();first?.focus()}
+      else if(!controls.includes(current)){e.preventDefault();first?.focus()}
     };
     document.addEventListener('keydown',onKey,true);
     return()=>{document.removeEventListener('keydown',onKey,true);previous?.focus?.()};
   },[danger]);
 
   return <div className="dlg-back" onClick={e=>{if(e.target===e.currentTarget)onClose(false)}}>
-    <div className={'dlg'+(danger?' dlg--danger':'')} role="alertdialog" aria-modal="true" aria-labelledby={'dlg-title-'+id} aria-describedby={detail?'dlg-detail-'+id:undefined}>
-      <button type="button" className="modal-close-x dlg-close" aria-label="Schließen" onClick={()=>onClose(false)}><X size={20}/></button><div className="dlg-head">
+    <form onSubmit={e=>{e.preventDefault();if(request.input){if(input.trim()){request.input.resolve(input.trim());onClose(true)}}else onClose(true)}} className={'dlg'+(danger?' dlg--danger':'')} role="alertdialog" aria-modal="true" aria-labelledby={'dlg-title-'+id} aria-describedby={detail?'dlg-detail-'+id:undefined}>
+      <button type="button" ref={closeButton} className="modal-close-x dlg-close" aria-label="Schließen" onClick={()=>onClose(false)}><X size={20}/></button><div className="dlg-head">
         <span className="dlg-icon" aria-hidden="true">{danger?<AlertTriangle size={22}/>:<Info size={22}/>}</span>
         <div className="dlg-text">
           <h2 id={'dlg-title-'+id}>{heading}</h2>
           {detail&&<p id={'dlg-detail-'+id} className="dlg-detail">{detail}</p>}
         </div>
       </div>
+      {request.input&&<label className="dlg-input">{request.input.label}<input ref={inputRef} required value={input} onChange={event=>setInput(event.target.value)}/></label>}
       <div className="dlg-actions">
-        <button type="button" ref={cancelRef} onClick={()=>onClose(false)}>{options.cancelLabel??'Abbrechen'}</button>
-        <button type="button" ref={okRef} className={'dlg-confirm'+(danger?' is-danger':'')} onClick={()=>onClose(true)}>{confirmLabel}</button>
+        {!request.acknowledge&&<button type="button" ref={cancelRef} onClick={()=>onClose(false)}>{options.cancelLabel??'Abbrechen'}</button>}
+        <button type="submit" ref={okRef} className={'dlg-confirm'+(danger?' is-danger':'')} disabled={!!request.input&&!input.trim()}>{confirmLabel}</button>
       </div>
-    </div>
+    </form>
   </div>;
 }
 
-const toastIcons={success:CheckCircle2,error:XCircle,info:Info};
-
 export function DialogHost(){
   const [queue,setQueue]=useState<ConfirmRequest[]>([]);
-  const [toasts,setToasts]=useState<ToastItem[]>([]);
-
-  const dismiss=useCallback((id:number)=>setToasts(items=>items.filter(t=>t.id!==id)),[]);
-
   useEffect(()=>{
     confirmListener=request=>setQueue(items=>[...items,request]);
-    toastListener=toast=>{
-      if(toast.kind==='error'){setQueue(items=>[...items,{id:toast.id,message:toast.message,options:{confirmLabel:'OK',cancelLabel:'Schließen',danger:false},resolve:()=>{}}]);return}
-      setToasts(items=>[...items.slice(-2),toast]);
-      window.setTimeout(()=>dismiss(toast.id),4500);
-    };
+    toastListener=toast=>setQueue(items=>[...items,{
+      id:toast.id,message:toast.message,options:{confirmLabel:'OK',danger:false},acknowledge:true,resolve:()=>{},
+    }]);
     return()=>{confirmListener=null;toastListener=null};
-  },[dismiss]);
-
+  },[]);
   const active=queue[0];
-  const close=(value:boolean)=>{
-    if(!active)return;
+  return active?createPortal(<ConfirmView key={active.id} request={active} onClose={value=>{
+    if(!value)active.input?.resolve(null);
     active.resolve(value);
     setQueue(items=>items.slice(1));
-  };
-
-  return <>
-    {active&&createPortal(<ConfirmView key={active.id} request={active} onClose={close}/>,document.body)}
-    <div className="toast-stack" aria-live="polite">
-      {toasts.map(t=>{
-        const Icon=toastIcons[t.kind];
-        return <div key={t.id} className={'toast toast--'+t.kind} role={t.kind==='error'?'alert':'status'}>
-          <span className="toast-icon" aria-hidden="true"><Icon size={20}/></span>
-          <span className="toast-msg">{t.message}</span>
-          <button type="button" aria-label="Meldung schließen" onClick={()=>dismiss(t.id)}><X size={18}/></button>
-        </div>;
-      })}
-    </div>
-  </>;
+  }}/>,document.body):null;
 }
 
 /** Fehler bleiben sichtbar, bis sie ausdrücklich bestätigt werden. */

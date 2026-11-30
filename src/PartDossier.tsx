@@ -1,3 +1,4 @@
+import {uniqueChanges} from './asBuiltGroups';
 import {documentMatchesPart} from './documentLinks';
 import React,{useEffect,useState} from 'react';
 import {db,type Part,type Photo,type ConstructionDocument,type AsBuiltChange,type Plan,type PartCheck} from './db';
@@ -18,7 +19,7 @@ export default function PartDossier({part,photos,documents,plans,onOpenPhotos,on
  const partPhotos=photos.filter(p=>p.partId===part.id).sort((a,b)=>b.created-a.created);
  const automatic=detectEvidence(part.id,photos,documents,changes);
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id)).sort((a,b)=>b.created-a.created);
- useEffect(()=>{let alive=true;db.asBuilt.where('partId').equals(part.id).toArray().then(data=>{if(alive)setChanges(data.sort((a,b)=>b.created-a.created))});return()=>{alive=false}},[part.id]);
+ useEffect(()=>{let alive=true;db.asBuilt.where('partId').equals(part.id).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
  useEffect(()=>{const next:Record<string,string>={};for(const p of partPhotos)next[p.id]=URL.createObjectURL(p.annotation||p.original);for(const d of partDocs)next[d.id]=URL.createObjectURL(d.original);setUrls(next);return()=>Object.values(next).forEach(URL.revokeObjectURL)},[photos,documents,part.id]);
  return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button></div>
  <div className="dossier-progress" aria-label={`Dokumentationsstand ${percentage} Prozent`}><div><strong>Dokumentationsstand: {percentage}%</strong><span>{completed} von {checklist.length} Nachweisen bestätigt</span></div><progress value={completed} max={checklist.length}/></div>

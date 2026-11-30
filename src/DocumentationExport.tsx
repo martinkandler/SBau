@@ -1,3 +1,4 @@
+import {notify} from './dialogs';
 
 import React, { useEffect, useState } from 'react';
 import { Download, FileText, FolderArchive } from 'lucide-react';
@@ -120,7 +121,6 @@ export default function DocumentationExport({
     ConstructionDocument[]
   >([]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -179,7 +179,6 @@ export default function DocumentationExport({
     if (busy) return;
 
     setBusy(true);
-    setMessage('Dokumentation wird zusammengestellt …');
 
     try {
       const name =
@@ -243,10 +242,6 @@ export default function DocumentationExport({
       }
 
       for (let i = 0; i < chosenPhotos.length; i++) {
-        setMessage(
-          `Foto ${i + 1} von ${chosenPhotos.length}`
-        );
-
         const p = chosenPhotos[i];
 
         const caption = [
@@ -267,10 +262,6 @@ export default function DocumentationExport({
       }
 
       for (let i = 0; i < chosenDocs.length; i++) {
-        setMessage(
-          `Nachweis ${i + 1} von ${chosenDocs.length}`
-        );
-
         pages.push(
           ...await documentPages(chosenDocs[i])
         );
@@ -285,11 +276,9 @@ export default function DocumentationExport({
         )}.pdf`
       );
 
-      setMessage(`${pages.length} Seiten exportiert.`);
+      notify(`${pages.length} Seiten exportiert.`,'success');
     } catch (e) {
-      setMessage(
-        'Export fehlgeschlagen: ' + String(e)
-      );
+      notify('Export fehlgeschlagen: ' + String(e),'error');
     } finally {
       setBusy(false);
     }
@@ -390,7 +379,6 @@ export default function DocumentationExport({
           : 'Dokumentation als PDF exportieren'}
       </button>
 
-      <p role="status">{message}</p>
     </section>
   );
 }

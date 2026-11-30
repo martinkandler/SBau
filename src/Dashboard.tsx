@@ -1,6 +1,7 @@
+import {lvKind} from './lvKind';
 import {useEffect,useMemo,useState,type ReactElement} from 'react';
-import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map,Pencil} from 'lucide-react';
-import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type BillingSnapshot,type AccountingSheet} from './db';
+import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map as MapIcon,Pencil} from 'lucide-react';
+import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingSheet} from './db';
 import {evidence,detectEvidence} from './evidence';
 
 type Props={
@@ -13,7 +14,7 @@ type Props={
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
 };
-type Extra={changes:AsBuiltChange[];positions:LVPosition[];snapshots:BillingSnapshot[];sheets:AccountingSheet[]};
+type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[]};
 type Attention={key:string;text:string;count?:number;area:string;tone:'todo'|'warn'};
 
 const money=(v:number)=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -32,9 +33,9 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     Promise.all([
       db.asBuilt.where('projectId').equals(project.id).toArray(),
       db.lvPositions.where('projectId').equals(project.id).toArray(),
-      db.billingSnapshots.where('projectId').equals(project.id).toArray(),
+      db.accountingEntries.where('projectId').equals(project.id).toArray(),
       db.accountingSheets.where('projectId').equals(project.id).toArray()
-    ]).then(([changes,positions,snapshots,sheets])=>{if(alive)setExtra({changes,positions,snapshots,sheets})});
+    ]).then(([changes,positions,entries,sheets])=>{if(alive)setExtra({changes,positions,entries,sheets})});
     return()=>{alive=false};
   },[project.id]);
 
@@ -65,10 +66,16 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
   },[buildings,parts,plans,rows,empty,coverage,documents,photos,extra]);
 
   const billing=useMemo(()=>{
-    if(!extra||!extra.positions.length)return null;
-    const contract=extra.positions.filter(p=>!isHeading(p)).reduce((s,p)=>s+(Number.isFinite(p.contractQty*p.unitPrice)?p.contractQty*p.unitPrice:0),0);
-    const last=(()=>{const sorted=extra.snapshots.slice().sort((a,b)=>a.number-b.number);return sorted[sorted.length-1]})();
-    return {contract,count:extra.positions.filter(p=>!isHeading(p)).length,last,share:last&&contract?Math.min(100,Math.round(last.total/contract*100)):0};
+    if(!extra)return null;
+    const positions=extra.positions.filter(p=>!p.archived&&!isHeading(p));
+    const lastEdit=new Map(extra.sheets.map(sheet=>[sheet.id,sheet.updated]));
+    for(const entry of extra.entries)lastEdit.set(entry.sheetId,Math.max(lastEdit.get(entry.sheetId)||0,entry.updated));
+    const latest=extra.sheets.slice().sort((a,b)=>lastEdit.get(b.id)!-lastEdit.get(a.id)!)[0];
+    return {
+      contract:positions.filter(p=>lvKind(p.kind)==='Vertrag').reduce((sum,p)=>sum+(p.contractQty*p.unitPrice||0),0),
+      count:positions.length, latest, sheetCount:extra.sheets.length, entryCount:extra.entries.length,
+      fieldCount:extra.entries.filter(e=>e.fieldEnabled??Boolean(e.fieldSheetNo)).length,
+    };
   },[extra]);
 
   const recent=useMemo(()=>[
@@ -88,7 +95,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
   const tiles:{area:string;icon:ReactElement;count:number;label:string}[]=[
     {area:'Bauwerke',icon:<Building2 size={20}/>,count:buildings.length,label:plural(buildings.length,'Bauwerk','Bauwerke')},
     {area:'Bauteile',icon:<HardHat size={20}/>,count:parts.length,label:plural(parts.length,'Bauteil','Bauteile')},
-    {area:'Planverwaltung',icon:<Map size={20}/>,count:plans.length,label:plural(plans.length,'Plan','Pläne')},
+    {area:'Planverwaltung',icon:<MapIcon size={20}/>,count:plans.length,label:plural(plans.length,'Plan','Pläne')},
     {area:'Fotodokumentation',icon:<Camera size={20}/>,count:photos.length,label:plural(photos.length,'Foto','Fotos')},
     {area:'Qualitätsnachweise',icon:<FileCheck2 size={20}/>,count:documents.length,label:plural(documents.length,'Dokument','Dokumente')}
   ];
@@ -104,7 +111,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       </div>
       <div className="dash-actions">
         <button type="button" onClick={onEdit}><Pencil size={16}/> Projekt bearbeiten</button>
-        <button type="button" className="primary" onClick={()=>onNavigate('Übersichtspläne')}><Map size={16}/> Plan öffnen</button>
+        <button type="button" className="primary" onClick={()=>onNavigate('Übersichtspläne')}><MapIcon size={16}/> Plan öffnen</button>
       </div>
     </div>
 
@@ -141,20 +148,17 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       </section>
 
       <section className="dash-card" aria-labelledby="dash-h-bill">
-        <h2 id="dash-h-bill">Abrechnung</h2>
-        {billing?<>
-          <dl className="dash-facts">
-            <div><dt>Vertragssumme netto</dt><dd>{money(billing.contract)} €</dd></div>{billing.contract>1000000000&&<p className="dashboard-import-warning" role="alert">Achtung: Ungewöhnlich hohe Vertragssumme. Prüfe die importierten LV-Vertragsmengen und Einheitspreise. Frühere fehlerhafte Importwerte bleiben lokal gespeichert; bitte LV-Mengen kontrollieren und das LV nach Datensicherung korrigiert neu importieren. Die Anzeige wird nicht automatisch durch 1.000 geteilt.</p>}
-            <div><dt>LV-Positionen</dt><dd>{billing.count}</dd></div>
-            {billing.last&&<div><dt>Letzte Abschlagsrechnung</dt><dd>Nr. {billing.last.number} vom {day(billing.last.created)}</dd></div>}
-            {billing.last&&<div><dt>Abgerechnet (kumuliert)</dt><dd>{money(billing.last.total)} € ({billing.share} %)</dd></div>}
-          </dl>
-          {billing.last&&<div className="dash-bar" role="progressbar" aria-label="Abgerechneter Anteil der Vertragssumme" aria-valuemin={0} aria-valuemax={100} aria-valuenow={billing.share}><span style={{width:billing.share+'%'}}/></div>}
-          <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
-        </>:<>
-          <p className="dash-empty">{extra?'Noch kein Leistungsverzeichnis importiert.':'Wird geladen …'}</p>
-          {extra&&<button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><Calculator size={16}/> Zum Leistungsverzeichnis</button>}
-        </>}
+        <h2 id="dash-h-bill">Abrechnungsvorbereitung</h2>
+        {billing?<dl className="dash-facts">
+          <div><dt>LV-Positionen</dt><dd>{billing.count}</dd></div>
+          <div><dt>Vertragssumme netto</dt><dd>{money(billing.contract)} €</dd></div>
+          <div><dt>Abrechnungszettel</dt><dd>{billing.sheetCount}</dd></div>
+          <div><dt>Erfasste Leistungen</dt><dd>{billing.entryCount}</dd></div>
+          <div><dt>Feldaufmaße</dt><dd>{billing.fieldCount}</dd></div>
+          {billing.latest&&<div><dt>Zuletzt bearbeiteter Zettel</dt><dd>{billing.latest.name} · {billing.latest.status}</dd></div>}
+        </dl>:<p className="dash-empty">Wird geladen …</p>}
+        <button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><FileText size={16}/> Zum Leistungsverzeichnis</button>
+        <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
       </section>
 
       <section className="dash-card" aria-labelledby="dash-h-recent">

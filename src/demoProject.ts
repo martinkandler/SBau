@@ -1,6 +1,6 @@
-import {db,defaults,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type PlanRevision,type AccountingSheet,type AccountingEntry} from './db';
+import {db,defaults,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type AsBuiltChange,type PlanRevision,type AccountingSheet,type AccountingEntry,type LVImportRecord} from './db';
 import {demoPlans, demoPhotos, demoDocuments, demoRevision, loadDemoAssets, PDF} from './demoAssets';
-export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0402';
+export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0403';
 const demo=(id:string)=>`${DEMO_ID}-${id}`;
 const buildingDefs=[['BR01','Eisenbahnbrücke – Überbau'],['WL01','Widerlager West'],['WO01','Widerlager Ost'],['ENT01','Straßenentwässerung']];
 const partDefs=[['ÜB01','Stahlbetonüberbau',0],['KP01','Brückenkappe Nord',0],['KP02','Brückenkappe Süd',0],['LG01','Lager West',0],['LG02','Lager Ost',0],['W01','Widerlagerwand West',1],['F01','Fundament West',1],['FL01','Flügelwand West Nord',1],['FL02','Flügelwand West Süd',1],['W02','Widerlagerwand Ost',2],['F02','Fundament Ost',2],['FL03','Flügelwand Ost Nord',2],['FL04','Flügelwand Ost Süd',2],['DN01','Entwässerungsleitung Nord',3],['DN02','Entwässerungsleitung Süd',3],['SCH01','Kontrollschacht 01',3],['SCH02','Kontrollschacht 02',3],['RIN01','Straßenablauf',3]] as const;
@@ -56,14 +56,14 @@ export async function ensureDemoProject(reset=false){
  const asset = await loadDemoAssets();
  const now = Date.now();
  const project:Project={
-  id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0402', contract:'MUSTER-2026-0402',
+  id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0403', contract:'MUSTER-2026-0403',
   client:'Fiktive Stadt Neustadt', contractor:'Musterbau Ingenieurbau GmbH (fiktiv)',
   description:'Fiktiver Ersatzneubau einer Eisenbahnüberführung über die Lindenstraße mit Musterplänen, KI-generierter Fotodokumentation und Abrechnungsnachweisen.',
   location:'Neustadt (fiktiver Ort)', start:'2026-03-01', end:'2027-02-28', contact:'Demo-Projektteam',
   notes:'DEMO – alle Unterlagen und Preise sind fiktiv. Nicht für reale Bauausführung oder Abrechnung verwenden.', updated:now,
  };
  const buildings:Building[]=buildingDefs.map(([shortName,name],i)=>({id:demo('building-'+i),projectId:DEMO_ID,name,shortName,description:'Fiktives Bauwerk des Musterprojekts',created:now}));
- const categories=defaults.map(([name,color],order)=>({id:demo('category-'+order),projectId:DEMO_ID,name,color,order}));
+ const categories=defaults.map(([name,color],order)=>({id:'component:'+order,projectId:DEMO_ID,name,color,order}));
  const parts:Part[]=partDefs.map(([shortName,name,bi],i)=>({
   id:demo('part-'+i), projectId:DEMO_ID, planId:demo('plan-0'), name, shortName,
   buildingId:buildings[bi].id, building:buildings[bi].name, categoryId:categories[bi===3?6:0].id,
@@ -72,8 +72,8 @@ export async function ensureDemoProject(reset=false){
  }));
  const plans:Plan[]=demoPlans.map(({file,name,number,revision,level,building,part},i)=>({
   id:demo('plan-'+i), projectId:DEMO_ID, name, number, revision, level,
-  buildingId:building===undefined?undefined:buildings[building].id,
-  partId:part===undefined?undefined:parts[part].id,
+  buildingIds:i===2?[buildings[0].id,buildings[1].id,buildings[2].id]:building===undefined?[]:[buildings[building].id],
+  partIds:i===2?[parts[0].id,parts[5].id,parts[9].id]:i===6?[parts[5].id,parts[6].id]:part===undefined?[]:[parts[part].id],
   date:'2026-09-01', description:'Fiktiver PDF-Musterplan · nicht zur Bauausführung',
   mime:PDF, blob:asset(file), created:now+i, type:level==='detail'?'Detailplan':'Ausführungsplan', status:'In Prüfung',
  }));
@@ -109,16 +109,38 @@ export async function ensureDemoProject(reset=false){
  const snapshots:BillingSnapshot[]=[1,2].map((number)=>{const rows=lvPositions.filter(v=>v.rowType==='Position').map((v,i)=>({positionId:v.id,oz:v.oz,text:v.text,unit:v.unit,quantity:Math.round(v.contractQty*(number===1?.3:.65)*100)/100,unitPrice:v.unitPrice,amount:Math.round(v.contractQty*(number===1?.3:.65)*100)/100*v.unitPrice}));const total=rows.reduce((sum,r)=>sum+r.amount,0);return{id:demo('billing-'+number),projectId:DEMO_ID,number,created:now-86400000*(3-number),status:'DEMO – Musterabrechnung',rows,total,previousTotal:number===1?0:lvPositions.reduce((sum,v)=>sum+Math.round(v.contractQty*.3*100)/100*v.unitPrice,0)}});
  const planAreas:PlanArea[]=[
   {id:demo('area-building'),projectId:DEMO_ID,planId:plans[0].id,page:1,entityType:'building',entityId:buildings[0].id,markerType:'area',color:'#2674c7',points:[{x:.430,y:.441},{x:.584,y:.441},{x:.584,y:.584},{x:.430,y:.584}]},
-  {id:demo('area-part'),projectId:DEMO_ID,planId:plans[2].id,page:1,entityType:'part',entityId:parts[0].id,markerType:'area',color:'#e28b2e',points:[{x:.203,y:.566},{x:.774,y:.566},{x:.774,y:.606},{x:.203,y:.606}]},
+  {id:demo('area-part'),projectId:DEMO_ID,planId:plans[2].id,page:1,entityType:'part',entityId:parts[0].id,markerType:'area',color:'#155a9c',points:[{x:.203,y:.566},{x:.774,y:.566},{x:.774,y:.606},{x:.203,y:.606}]},
  ];
  const planRevisions:PlanRevision[]=[{
   id:demo('revision'),projectId:DEMO_ID,planId:plans[2].id,revision:'P0',date:'2026-08-20',
   status:'Archiviert',blob:asset(demoRevision),mime:PDF,created:now-86400000,
  }];
  const {sheet,entries}=demoAccounting(lvPositions,parts,now);
+ const secondSheet:AccountingSheet={...sheet,id:demo('sheet-2'),name:'DEMO – Abrechnungszettel Oktober',from:'2026-10-01',updated:now+1};
+ sheet.name='DEMO – Abrechnungszettel September';
+ sheet.to='2026-09-30';
+ for(const entry of entries)if(entry.date>=secondSheet.from)entry.sheetId=secondSheet.id;
+ const sketchPhoto=await new Promise<string>((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result));
+  reader.onerror=()=>reject(reader.error);
+  reader.readAsDataURL(photos[2].original);
+ });
+ entries[3].fieldSketch?.push({tool:'image',image:sketchPhoto,points:[{x:235,y:255},{x:635,y:515}],color:'#000000',width:1});
+ const change:AsBuiltChange={
+  id:demo('change-1'),groupId:demo('change-1'),projectId:DEMO_ID,planId:plans[0].id,page:1,
+  number:'Ä-001',name:'Fundamentkante West',description:'Vermessene Lage des Fundaments F01 im Musterprojekt.',
+  date:'2026-09-16',partId:parts[6].id,categoryIds:[parts[6].categoryId],status:'Erfasst',
+  tool:'line',color:'#1768ae',strokeWidth:4,points:[{x:321,y:435},{x:424,y:435}],created:now,
+ };
+ const changes:AsBuiltChange[]=[
+  change,
+  {...change,id:demo('change-1-arrow'),tool:'arrow',points:[{x:325,y:410},{x:350,y:435}]},
+  {...change,id:demo('change-2'),groupId:demo('change-2'),number:'Ä-002',name:'Leitungslage Nord',description:'Einmessung DN01.',partId:parts[13].id,categoryIds:[parts[13].categoryId],points:[{x:538,y:625},{x:538,y:780}]},
+ ];
  const tables=[db.accountingEntries,db.accountingSheets,db.lvImports,db.buildings,db.categories,
   db.parts,db.plans,db.photos,db.documents,db.lvPositions,db.measurements,db.billingSnapshots,
-  db.planAreas,db.planRevisions,db.documentKinds,db.asBuilt,db.partChecks,db.appCategories,db.projectCategorySettings];
+  db.planAreas,db.planRevisions,db.documentKinds,db.fieldCounters,db.asBuilt,db.partChecks,db.appCategories,db.projectCategorySettings];
  await db.transaction('rw',[db.projects,...tables],async()=>{
   const existing=await db.projects.get(DEMO_ID);
   if(existing&&!existing.deleted&&!reset)return;
@@ -127,19 +149,23 @@ export async function ensureDemoProject(reset=false){
   }
   await db.projects.put(project);
   await db.buildings.bulkPut(buildings);
-  await db.categories.bulkPut(categories);
+ 
   await db.parts.bulkPut(parts);
   await db.plans.bulkPut(plans);
   await db.photos.bulkPut(photos);
   await db.documents.bulkPut(documents);
   await db.lvPositions.bulkPut(lvPositions);
+  const importRecord:LVImportRecord={id:demo('lv-import'),projectId:DEMO_ID,kind:'Vertrag',fileName:'Muster-LV EÜ Lindenstraße',created:now,rows:lvPositions.filter(p=>p.kind==='Hauptvertrag').length};
+  await db.lvImports.put(importRecord);
   await db.measurements.bulkPut(measurements);
   await db.billingSnapshots.bulkPut(snapshots);
   await db.planAreas.bulkPut(planAreas);
   await db.planRevisions.bulkPut(planRevisions);
   await db.documentKinds.bulkPut(demoDocuments.map(({kind:name},i)=>({id:demo('kind-'+i),projectId:DEMO_ID,name})));
-  await db.accountingSheets.put(sheet);
+  await db.accountingSheets.bulkPut([sheet,secondSheet]);
+  await db.asBuilt.bulkPut(changes);
   await db.accountingEntries.bulkPut(entries);
+  await db.fieldCounters.put({projectId:DEMO_ID,last:entries.length});
  });
  return DEMO_ID;
 }

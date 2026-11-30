@@ -1,15 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {ArrowLeft,ArrowRight,BookOpen,CheckCircle2,X} from 'lucide-react';
+import {ArrowLeft,ArrowRight,BookOpen,CheckCircle2,Minimize2,X} from 'lucide-react';
 export type TourStep={chapter:string;title:string;description:string;area:string;selector?:string;task?:string};
 export const TOUR_STEPS:TourStep[]=[
-  {
-    "chapter": "Start und Struktur",
-    "title": "Willkommen",
-    "description": "Erkunde die fiktive EÜ Lindenstraße – Neustadt mit technischen PDF-Plänen und KI-generierten Baustellenfotos. Alle Übungen betreffen das Musterprojekt.",
-    "area": "Dashboard",
-    "selector": ".dash"
-  },
   {
     "chapter": "Start und Struktur",
     "title": "Projekt-Dashboard",
@@ -282,16 +275,20 @@ export const TOUR_STEPS:TourStep[]=[
     "selector": ".dash"
   }
 ];
-const STORAGE='sbau-tour-0400-step';
+const STORAGE='sbau-uebungen-0403-step';
 export default function GuidedTour({onArea,onExit}:{onArea:(area:string)=>void;onExit:()=>void}){
  const [step,setStep]=useState(()=>{const v=Number(localStorage.getItem(STORAGE)||'0');return Number.isInteger(v)&&v>=0&&v<TOUR_STEPS.length?v:0});
  const [position,setPosition]=useState<React.CSSProperties>({top:'20%',left:'50%',transform:'translateX(-50%)'});
- const [compact,setCompact]=useState(false);
+
  const [focus,setFocus]=useState<{left:number;top:number;width:number;height:number}|null>(null);
- const steps=compact?TOUR_STEPS.filter((_,i)=>[0,2,5,8,13,16,20,22,23,27,31,32,33,37].includes(i)):TOUR_STEPS;
+ const steps=TOUR_STEPS;
  const current=steps[step]||steps[0];
- useEffect(()=>{onArea(current.area);localStorage.setItem(STORAGE,String(step))},[step,current.area,onArea]);
+ const [minimized,setMinimized]=useState(false);
+ const areaCallback=React.useRef(onArea);
+ areaCallback.current=onArea;
+ useEffect(()=>{areaCallback.current(current.area);localStorage.setItem(STORAGE,String(step))},[step,current.area]);
  useEffect(()=>{
+  if(minimized)return;
   const update=()=>{
    document.querySelectorAll('[data-tour-focus]').forEach(el=>el.removeAttribute('data-tour-focus'));
    const target=current.selector?document.querySelector(current.selector):null;
@@ -312,6 +309,7 @@ export default function GuidedTour({onArea,onExit}:{onArea:(area:string)=>void;o
   const id=window.setTimeout(update,180);
   window.addEventListener('resize',update);window.addEventListener('scroll',update,true);const refresh=window.setInterval(update,700);
   return()=>{window.clearTimeout(id);window.clearInterval(refresh);window.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);document.querySelectorAll('[data-tour-focus]').forEach(el=>el.removeAttribute('data-tour-focus'))};
- },[step,current.selector,current.area]);
- return createPortal(<div className="tour-root" aria-live="polite">{focus?<div className="tour-spotlight" style={focus}/>:<div className="tour-shade"/>}<section className="tour-popover" role="dialog" aria-modal="false" aria-label="Interaktive Einführung" style={position}><div className="tour-top"><span><BookOpen size={17}/> Einführung · Schritt {step+1} von {steps.length}</span><button className="modal-close-x" title="Tour beenden" aria-label="Tour beenden" onClick={onExit}><X size={17}/></button></div><label className="tour-chapter">Modus<select value={compact?'short':'full'} onChange={e=>{setStep(0);setCompact(e.target.value==='short')}}><option value="full">Einführungstour</option><option value="short">Programmvorstellung</option></select></label><label className="tour-chapter">Kapitel<select value={current.chapter} onChange={e=>setStep(steps.findIndex(t=>t.chapter===e.target.value))}>{Array.from(new Set(steps.map(t=>t.chapter))).map(c=><option key={c}>{c}</option>)}</select></label><div className="tour-progress"><span style={{width:`${(step+1)/steps.length*100}%`}}/></div><h3>{current.title}</h3><p>{current.description}</p>{current.task&&<p className="tour-task">{current.task}</p>}<div className="tour-controls"><button disabled={step===0} onClick={()=>setStep(i=>i-1)}><ArrowLeft size={16}/> Zurück</button>{step===steps.length-1?<button className="primary" onClick={()=>{localStorage.removeItem(STORAGE);onExit()}}><CheckCircle2 size={16}/> Abschließen</button>:<button className="primary" onClick={()=>setStep(i=>i+1)}>Weiter <ArrowRight size={16}/></button>}</div><small>Sie können die Tour jederzeit schließen.</small></section></div>,document.body);
+ },[step,current.selector,current.area,minimized]);
+ if(minimized)return createPortal(<button className="tour-resume" type="button" onClick={()=>setMinimized(false)}><BookOpen size={17}/> Übungen einblenden</button>,document.body);
+ return createPortal(<div className="tour-root" aria-live="polite">{focus?<div className="tour-spotlight" style={focus}/>:<div className="tour-shade"/>}<section className="tour-popover" role="dialog" aria-modal="false" aria-label="Übungen zum Musterprojekt" style={position}><div className="tour-top"><span><BookOpen size={17}/> Übungen · Schritt {step+1} von {steps.length}</span><button type="button" title="Übungen einklappen" aria-label="Übungen einklappen" onClick={()=>setMinimized(true)}><Minimize2 size={17}/></button><button className="modal-close-x" title="Tour beenden" aria-label="Tour beenden" onClick={onExit}><X size={17}/></button></div><label className="tour-chapter">Kapitel<select value={current.chapter} onChange={e=>setStep(steps.findIndex(t=>t.chapter===e.target.value))}>{Array.from(new Set(steps.map(t=>t.chapter))).map(c=><option key={c}>{c}</option>)}</select></label><div className="tour-progress"><span style={{width:`${(step+1)/steps.length*100}%`}}/></div><h3>{current.title}</h3><p>{current.description}</p>{current.task&&<p className="tour-task">{current.task}</p>}<div className="tour-controls"><button disabled={step===0} onClick={()=>setStep(i=>i-1)}><ArrowLeft size={16}/> Zurück</button>{step===steps.length-1?<button className="primary" onClick={()=>{localStorage.removeItem(STORAGE);onExit()}}><CheckCircle2 size={16}/> Abschließen</button>:<button className="primary" onClick={()=>setStep(i=>i+1)}>Weiter <ArrowRight size={16}/></button>}</div><small>Sie können die Tour jederzeit schließen.</small></section></div>,document.body);
 }
