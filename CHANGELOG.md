@@ -1,4 +1,9 @@
-# 0.40.7 – Scharfe PDF-Pläne beim Zoomen
+# 0.40.8 – Leistungsverzeichnis mit zugeklappten Titeln
+
+- Hauptvertrag und Nachtrags-LV öffnen mit zugeklappten Titeln und Untertiteln.
+- Die Suche findet Positionen auch in zugeklappten Titeln. Positionen ohne zugehörigen Titel bleiben in der Liste sichtbar.
+
+## 0.40.7 – Scharfe PDF-Pläne beim Zoomen
 
 - Planviewer und Bestandsplanung zeichnen den sichtbaren Ausschnitt beim Zoomen und Verschieben direkt aus dem PDF in passender Bildschirmauflösung neu. Die Größe der Zeichenfläche ist begrenzt, damit auch bei starkem Zoom nur der benötigte Ausschnitt Speicher belegt.
 - Pins, Flächen und Bestandsmarkierungen liegen weiterhin auf den ursprünglichen Planpositionen.
