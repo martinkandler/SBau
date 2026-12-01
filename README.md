@@ -1,4 +1,10 @@
-# 0.40.5 – Leistungsentwürfe und Projektsicherung
+# 0.40.5-hotfix.1 – GitHub-Pages-Build
+
+TypeScript prüft die Anwendung ab `src/main.tsx` sowie die über diesen Einstieg verwendeten Module. Die Prüfung ungenutzter Variablen und Parameter gilt weiterhin für diese Dateien. Dadurch blockiert eine vom früheren Upload übrig gebliebene, unreferenzierte `src/BillingWorkspace.tsx` den Build nicht mehr.
+
+Das ZIP enthält den vollständigen Quellstand. Beim Überkopieren mindestens die neue `tsconfig.json` übernehmen. Die alte `src/BillingWorkspace.tsx` kann aus dem Repository entfernt werden.
+
+## 0.40.5 – Leistungsentwürfe und Projektsicherung
 
 - Geänderte Leistungsmeldungen werden lokal als Entwurf gesichert. Das Projekt-Dashboard zeigt offene Entwürfe mit direktem Einstieg.
 - Eine Änderung an einer bereits gespeicherten Leistung bleibt bis zum Speichern separat. Entwürfe zählen nicht zur Abrechnung und erscheinen nicht im PDF-, ZIP- oder Datenexport eines Abrechnungszettels.
@@ -154,7 +160,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.40.5 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.40.5-hotfix.1 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

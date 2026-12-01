@@ -1,7 +1,5 @@
-# 0.40.5 – Leistungsentwürfe und Projektsicherung
+# 0.40.5-hotfix.1 – GitHub-Pages-Build
 
-- Geänderte Leistungsmeldungen werden lokal als Entwurf gesichert. Das Projekt-Dashboard zeigt offene Entwürfe mit direktem Einstieg.
-- Eine Änderung an einer bereits gespeicherten Leistung bleibt bis zum Speichern separat. Entwürfe zählen nicht zur Abrechnung und erscheinen nicht im PDF-, ZIP- oder Datenexport eines Abrechnungszettels.
-- Neue Feldaufmaßnummern werden beim Speichern vergeben. „Speichern und PDF herunterladen“ speichert die Leistung und vergibt dabei die Nummer.
-- Projektsicherungen enthalten Abrechnungszettel, Positionen, Anlagen, Feldaufmaßskizzen mit Bildern, Entwürfe und den Nummernstand. Frühere Sicherungsformate können weiterhin importiert werden.
-- Unbenutzte Abrechnungs- und Exportmodule sowie doppelte Planviewer-Logik entfernt. Gemeinsame CSV- und Downloadfunktionen verwendet. Der TypeScript-Build prüft auf ungenutzte lokale Variablen und Parameter.
+TypeScript prüft die Anwendung ab `src/main.tsx` sowie die über diesen Einstieg verwendeten Module. Die Prüfung ungenutzter Variablen und Parameter gilt weiterhin für diese Dateien. Dadurch blockiert eine vom früheren Upload übrig gebliebene, unreferenzierte `src/BillingWorkspace.tsx` den Build nicht mehr.
+
+Das ZIP enthält den vollständigen Quellstand. Beim Überkopieren mindestens die neue `tsconfig.json` übernehmen. Die alte `src/BillingWorkspace.tsx` kann aus dem Repository entfernt werden.
