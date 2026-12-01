@@ -477,3 +477,8 @@ button.danger,.danger{color:var(--action-danger,#264562)!important}
 .dash-draft strong,.dash-draft small{display:block;overflow-wrap:anywhere}
 .dash-draft small,.accounting-draft-status{color:var(--muted,#586a7f)}
 .accounting-draft-status{margin-inline-end:auto;align-self:center;font-size:.875rem}
+
+.pdf-plan-detail{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pdf-plan-detail canvas{position:absolute;display:block}
+.plan-original-link{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid var(--line,#c3cdd8);border-radius:8px;color:inherit;text-decoration:none;background:var(--surface,#fff)}
+.plan-original-link:hover{text-decoration:underline}

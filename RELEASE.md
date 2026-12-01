@@ -1,5 +1,6 @@
-# 0.40.5-hotfix.1 – GitHub-Pages-Build
+# 0.40.7 – Scharfe PDF-Pläne beim Zoomen
 
-TypeScript prüft die Anwendung ab `src/main.tsx` sowie die über diesen Einstieg verwendeten Module. Die Prüfung ungenutzter Variablen und Parameter gilt weiterhin für diese Dateien. Dadurch blockiert eine vom früheren Upload übrig gebliebene, unreferenzierte `src/BillingWorkspace.tsx` den Build nicht mehr.
-
-Das ZIP enthält den vollständigen Quellstand. Beim Überkopieren mindestens die neue `tsconfig.json` übernehmen. Die alte `src/BillingWorkspace.tsx` kann aus dem Repository entfernt werden.
+- Planviewer und Bestandsplanung zeichnen den sichtbaren Ausschnitt beim Zoomen und Verschieben direkt aus dem PDF in passender Bildschirmauflösung neu. Die Größe der Zeichenfläche ist begrenzt, damit auch bei starkem Zoom nur der benötigte Ausschnitt Speicher belegt.
+- Pins, Flächen und Bestandsmarkierungen liegen weiterhin auf den ursprünglichen Planpositionen.
+- „Original-PDF öffnen“ öffnet die unveränderte PDF-Datei auf der aktuellen Seite im PDF-Betrachter des Browsers. Vektorlinien und Text bleiben dort als PDF-Objekte erhalten.
+- Eingescannte Planinhalte behalten ihre ursprüngliche Bildauflösung.
