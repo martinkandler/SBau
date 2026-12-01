@@ -286,99 +286,67 @@ export default function DocumentationExport({
 
   return (
     <section className="section">
-      <h2>
-        <FolderArchive size={22} />
-        Gesamtdokumentation
-      </h2>
-
-      <p>
-        Deckblatt, Inhaltsverzeichnis,
-        Fotodokumentation und vorhandene PDF-/Bildnachweise
-        zu einem PDF zusammenstellen.
-        Nicht darstellbare Originalformate werden
-        als Anlage ausgewiesen.
-      </p>
-
-      <div className="structure-actions">
-        <label>
-          Umfang
-          <select
-            value={scope}
-            onChange={e => {
-              setScope(e.target.value);
-              setTarget('');
-            }}
-          >
-            <option value="project">
-              Gesamtes Projekt
-            </option>
-            <option value="building">
-              Bauwerk
-            </option>
-            <option value="part">
-              Bauteil
-            </option>
-          </select>
-        </label>
-
-        {scope === 'building' && (
-          <select
-            value={target}
-            onChange={e => setTarget(e.target.value)}
-          >
-            <option value="">
-              Bauwerk auswählen
-            </option>
-
-            {buildings.map(b => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {scope === 'part' && (
-          <select
-            value={target}
-            onChange={e => setTarget(e.target.value)}
-          >
-            <option value="">
-              Bauteil auswählen
-            </option>
-
-            {parts.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        )}
+      <div className="workspace-heading">
+        <div>
+          <h2><FolderArchive size={22} /> Gesamtdokumentation</h2>
+          <p>
+            Deckblatt, Inhaltsverzeichnis, Fotodokumentation und vorhandene PDF-/Bildnachweise
+            zu einem PDF zusammenstellen. Nicht darstellbare Originalformate werden als Anlage ausgewiesen.
+          </p>
+        </div>
       </div>
 
-      <p>
-        <FileText size={16} />
-        {' '}
-        {selectedParts.length} Bauteile ·{' '}
-        {chosenPhotos.length} Fotos ·{' '}
-        {chosenDocs.length} Qualitätsnachweise
-      </p>
+      <div className="settings-panel export-panel">
+        <div className="export-fields">
+          <label className="field-label">
+            <span id="export-scope-label">Umfang</span>
+            <select
+              aria-labelledby="export-scope-label"
+              value={scope}
+              onChange={e => {
+                setScope(e.target.value);
+                setTarget('');
+              }}
+            >
+              <option value="project">Gesamtes Projekt</option>
+              <option value="building">Bauwerk</option>
+              <option value="part">Bauteil</option>
+            </select>
+          </label>
 
-      <button
-        className="primary"
-        disabled={
-          busy ||
-          (scope !== 'project' && !target)
-        }
-        onClick={() => void exportPdf()}
-      >
-        <Download size={17} />
+          {scope === 'building' && (
+            <label className="field-label">
+              <span id="export-building-label">Bauwerk</span>
+              <select aria-labelledby="export-building-label" value={target} onChange={e => setTarget(e.target.value)}>
+                <option value="">Bauwerk auswählen</option>
+                {buildings.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          )}
 
-        {busy
-          ? 'PDF wird erzeugt …'
-          : 'Dokumentation als PDF exportieren'}
-      </button>
+          {scope === 'part' && (
+            <label className="field-label">
+              <span id="export-part-label">Bauteil</span>
+              <select aria-labelledby="export-part-label" value={target} onChange={e => setTarget(e.target.value)}>
+                <option value="">Bauteil auswählen</option>
+                {parts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
 
+        <p className="export-summary">
+          <FileText size={16} />
+          <span>
+            {selectedParts.length} Bauteile · {chosenPhotos.length} Fotos · {chosenDocs.length} Qualitätsnachweise
+          </span>
+        </p>
+
+        <button className="primary" disabled={busy || (scope !== 'project' && !target)} onClick={() => void exportPdf()}>
+          <Download size={17} />
+          {busy ? 'PDF wird erzeugt …' : 'Dokumentation als PDF exportieren'}
+        </button>
+      </div>
     </section>
   );
 }

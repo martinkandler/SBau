@@ -18,19 +18,19 @@ export default function CategorySettings({projectId,onChanged}:{projectId:string
  const edit=async(c:AppCategory,field:'name'|'code'|'color',value:string)=>{const v=value.trim();if(field==='name'&&!v){showError('Bezeichnung darf nicht leer sein.');return}if(field==='name'&&items.some(x=>x.id!==c.id&&x.parentId===c.parentId&&x.name.toLocaleLowerCase('de')===v.toLocaleLowerCase('de'))){showError('Name in dieser Ebene bereits vorhanden.');return}await db.appCategories.update(c.id,{[field]:v});await notify()};
  const children=(id?:string)=>items.filter(c=>(c.parentId||undefined)===id);
  const render=(c:AppCategory,depth:number):ReactNode=>{const nested=children(c.id),isClosed=collapsed.includes(c.id);return <div key={c.id}>
-  <div className="category-catalog-row" style={{paddingLeft:12+depth*18,opacity:hidden.includes(c.id)?.5:1}}>
-   {nested.length>0?<button type="button" aria-label={(isClosed?'Aufklappen ':'Zuklappen ')+c.name} onClick={()=>setCollapsed(v=>isClosed?v.filter(x=>x!==c.id):[...v,c.id])}>{isClosed?'▸':'▾'}</button>:<span style={{width:30,display:'inline-block'}}/>}
-   {system==='component'&&<input aria-label={'Farbe '+c.name} type="color" value={c.color||'#89939e'} onChange={e=>void edit(c,'color',e.target.value)} style={{width:35,minWidth:35,padding:0}}/>}
-   <span className="category-catalog-name" style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+  <div className="category-catalog-row" style={{paddingInlineStart:12+Math.min(depth,3)*10}}>
+   {nested.length>0?<button type="button" aria-label={(isClosed?'Aufklappen ':'Zuklappen ')+c.name} onClick={()=>setCollapsed(v=>isClosed?v.filter(x=>x!==c.id):[...v,c.id])}>{isClosed?'▸':'▾'}</button>:<span className="category-catalog-spacer" aria-hidden="true"/>}
+   {system==='component'&&<input aria-label={'Farbe '+c.name} type="color" value={c.color||'#89939e'} onChange={e=>void edit(c,'color',e.target.value)}/>}
+   <span className="category-catalog-name">
     {c.code&&<strong>{c.code}</strong>}
-    <input aria-label={'Bezeichnung '+c.name} key={c.id+c.name} defaultValue={c.name} onBlur={e=>void edit(c,'name',e.target.value)} style={{minWidth:150,flex:1}}/>
-   </span><small>{c.scope==='global'?'Standard':'Projekt'}</small>
+    <input aria-label={'Bezeichnung '+c.name} key={c.id+c.name} defaultValue={c.name} onBlur={e=>void edit(c,'name',e.target.value)}/>
+   </span><div className="category-catalog-actions"><small>{c.scope==='global'?'Standard':'Projekt'}</small>
    <button type="button" onClick={()=>void toggle(c)}>{hidden.includes(c.id)?'Einblenden':'Ausblenden'}</button>
-   {c.scope==='project'&&<button type="button" onClick={()=>void remove(c)}>Löschen</button>}
+   {c.scope==='project'&&<button type="button" onClick={()=>void remove(c)}>Löschen</button>}</div>
   </div>{!isClosed&&nested.map(child=>render(child,depth+1))}</div>};
  const roots=items.filter(c=>!c.parentId||!items.some(x=>x.id===c.parentId));
- return <section className="structure category-settings"><h3>Kategorienverwaltung</h3><p>Globale Standards und projektbezogene Ergänzungen. Standardänderungen gelten für alle Projekte; Ausblenden nur für dieses Projekt.</p>
- <div className="structure-actions">{systems.map(s=><button type="button" className={system===s.id?'primary':''} key={s.id} onClick={()=>{setSystem(s.id);setParent('');setCollapsed([])}}>{s.name}</button>)}</div>
+ return <section className="structure settings-panel category-settings"><h3>Kategorienverwaltung</h3><p>Globale Standards und projektbezogene Ergänzungen. Standardänderungen gelten für alle Projekte; Ausblenden nur für dieses Projekt.</p>
+ <div className="structure-actions" role="group" aria-label="Kategoriesystem">{systems.map(s=><button type="button" className={system===s.id?'primary':''} aria-pressed={system===s.id} key={s.id} onClick={()=>{setSystem(s.id);setParent('');setCollapsed([])}}>{s.name}</button>)}</div>
  
  <div className="category-catalog-list">{roots.map(c=>render(c,0))}</div>
  <div className="structure-detail"><h4>Projektkategorie ergänzen</h4><div className="structure-actions"><input aria-label="Neue Kategorie" placeholder="Bezeichnung" value={name} onChange={e=>setName(e.target.value)}/>
