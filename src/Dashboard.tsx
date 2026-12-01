@@ -1,3 +1,4 @@
+import {useCoverUrl} from './projectCover';
 import {lvKind} from './lvKind';
 import {useEffect,useMemo,useState,type ReactElement} from 'react';
 import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map as MapIcon,Pencil} from 'lucide-react';
@@ -27,6 +28,7 @@ const GAP_AREA:Record<string,string>={photos:'Fotodokumentation',asbuilt:'Bestan
 
 /** Projekt-Dashboard: Überblick über Stand, offene Punkte, Abrechnung und letzte Änderungen. */
 export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit,onResumeDraft}:Props){
+  const coverUrl=useCoverUrl(project.coverImage);
   const [extra,setExtra]=useState<Extra|null>(null);
 
   useEffect(()=>{
@@ -104,7 +106,8 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
   const meta=[project.client,project.location,project.costCenter&&'Kostenstelle '+project.costCenter,project.contract&&'Vertrag '+project.contract].filter(Boolean) as string[];
 
   return <div className="dash" aria-label="Projekt-Dashboard">
-    <div className="dash-head">
+    <div className={'dash-head'+(coverUrl?' has-cover':'')}>
+      {coverUrl&&<img className="dash-cover" src={coverUrl} alt=""/>}
       <div className="dash-title">
         <div className="eyebrow">PROJEKT-DASHBOARD</div>
         <h1>{project.name}</h1>
@@ -118,7 +121,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     </div>
 
     <div className="dash-tiles">
-      {tiles.map(t=><button type="button" key={t.area} className="dash-tile" onClick={()=>onNavigate(t.area)}><span className="dash-ico" aria-hidden="true">{t.icon}</span><strong>{t.count}</strong><span>{t.label}</span></button>)}
+      {tiles.map(t=><button type="button" key={t.area} className="dash-tile" onClick={()=>onNavigate(t.area)}><span className="dash-ico" aria-hidden="true">{t.icon}</span><span className="dash-tile-label"><strong>{t.count}</strong><span>{t.label}</span></span><ChevronRight size={16} aria-hidden="true"/></button>)}
     </div>
 
     <div className="dash-grid">
@@ -138,17 +141,6 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
         </>:<p className="dash-empty">Sobald Bauteile angelegt sind, erscheint hier der Dokumentationsstand.</p>}
       </section>
 
-      <section className="dash-card" aria-labelledby="dash-h-att">
-        <h2 id="dash-h-att">Braucht Aufmerksamkeit</h2>
-        {attention.length?<ul className="dash-list">
-          {attention.map(a=><li key={a.key}><button type="button" className="dash-row dash-att" onClick={()=>onNavigate(a.area)}>
-            <span className={'dash-att-icon '+a.tone} aria-hidden="true">{a.tone==='warn'?<AlertTriangle size={17}/>:<FileText size={17}/>}</span>
-            <span className="dash-row-label">{a.count!==undefined&&<b>{a.count} </b>}{a.text}</span>
-            <ChevronRight size={16} aria-hidden="true"/>
-          </button></li>)}
-        </ul>:<p className="dash-ok"><CheckCircle2 size={20} aria-hidden="true"/> Keine offenen Punkte. Alle Nachweise sind vollständig und zugeordnet.</p>}
-      </section>
-
       <section className="dash-card" aria-labelledby="dash-h-bill">
         <h2 id="dash-h-bill">Abrechnungsvorbereitung</h2>
         {billing?<dl className="dash-facts">
@@ -163,21 +155,6 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
         <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
       </section>
 
-      {!!extra?.drafts.length&&<section className="dash-card" aria-labelledby="dash-h-drafts">
-        <h2 id="dash-h-drafts">Offene Leistungsentwürfe</h2>
-        <ul className="dash-list">{extra.drafts.slice().sort((a,b)=>b.updated-a.updated).map(draft=>{
-          const entry=draft.entry;
-          const position=extra.positions.find(item=>item.id===entry.positionId);
-          const partNames=parts.filter(part=>entry.partIds.includes(part.id)).map(part=>part.name);
-          const sheet=extra.sheets.find(item=>item.id===entry.sheetId);
-          return <li key={draft.id} className="dash-draft">
-            <div><strong>{position?[position.oz,position.text].join(' · '):'Leistung ohne LV-Position'}</strong>
-            <small>{[partNames.join(', '),sheet?.name,[entry.quantityText,position?.unit].filter(Boolean).join(' '),day(draft.updated)].filter(Boolean).join(' · ')}</small></div>
-            <button type="button" onClick={()=>onResumeDraft(draft.id)}>Weiterbearbeiten</button>
-          </li>;
-        })}</ul>
-      </section>}
-
       <section className="dash-card" aria-labelledby="dash-h-recent">
         <h2 id="dash-h-recent">Zuletzt hinzugefügt</h2>
         {recent.length?<ul className="dash-list">
@@ -188,6 +165,32 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
           </button></li>)}
         </ul>:<p className="dash-empty">Noch keine Fotos oder Dokumente.</p>}
       </section>
+      <section className="dash-card" aria-labelledby="dash-h-drafts">
+        <h2 id="dash-h-drafts">Offene Leistungsentwürfe</h2>
+        {extra?.drafts.length?<ul className="dash-list">{extra.drafts.slice().sort((a,b)=>b.updated-a.updated).map(draft=>{
+          const entry=draft.entry;
+          const position=extra.positions.find(item=>item.id===entry.positionId);
+          const partNames=parts.filter(part=>entry.partIds.includes(part.id)).map(part=>part.name);
+          const sheet=extra.sheets.find(item=>item.id===entry.sheetId);
+          return <li key={draft.id} className="dash-draft">
+            <div><strong>{position?[position.oz,position.text].join(' · '):'Leistung ohne LV-Position'}</strong>
+            <small>{[partNames.join(', '),sheet?.name,[entry.quantityText,position?.unit].filter(Boolean).join(' '),day(draft.updated)].filter(Boolean).join(' · ')}</small></div>
+            <button type="button" onClick={()=>onResumeDraft(draft.id)}>Weiterbearbeiten</button>
+          </li>;
+        })}</ul>:<p className="dash-empty dash-draft-empty">{extra?'Keine offenen Leistungsentwürfe.':'Wird geladen …'}</p>}
+      </section>
+
+      <section className="dash-card" aria-labelledby="dash-h-att">
+        <h2 id="dash-h-att">Braucht Aufmerksamkeit</h2>
+        {attention.length?<ul className="dash-list">
+          {attention.map(a=><li key={a.key}><button type="button" className="dash-row dash-att" onClick={()=>onNavigate(a.area)}>
+            <span className={'dash-att-icon '+a.tone} aria-hidden="true">{a.tone==='warn'?<AlertTriangle size={17}/>:<FileText size={17}/>}</span>
+            <span className="dash-row-label">{a.count!==undefined&&<b>{a.count} </b>}{a.text}</span>
+            <ChevronRight size={16} aria-hidden="true"/>
+          </button></li>)}
+        </ul>:<p className="dash-ok"><CheckCircle2 size={20} aria-hidden="true"/> Keine offenen Punkte. Alle Nachweise sind vollständig und zugeordnet.</p>}
+      </section>
+
     </div>
   </div>;
 }

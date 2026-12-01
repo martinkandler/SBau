@@ -45,6 +45,10 @@ async function encodeRows(name:TableName,rows:BackupRow[]){
 function isRecord(value:unknown):value is Record<string,unknown>{
  return !!value&&typeof value==='object'&&!Array.isArray(value);
 }
+function decodeBlob(base64:string,mime:string){
+ const bytes=Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
+ return new Blob([bytes],{type:mime});
+}
 function decodeMedia(name:TableName,row:BackupRow,legacy:boolean){
  const decoded={...row};
  for(const field of mediaFields[name]||[]){
@@ -54,9 +58,7 @@ function decodeMedia(name:TableName,row:BackupRow,legacy:boolean){
   if(typeof base64!=='string')throw Error('Dateiinhalt fehlt in '+name+'.');
   const mime=isRecord(encoded)&&typeof encoded.type==='string'?encoded.type:
    field==='annotation'?'image/png':name==='photos'?legacyPhotoType(base64):typeof row.mime==='string'?row.mime:'application/octet-stream';
-  const value=atob(base64);
-  const bytes=Uint8Array.from(value,character=>character.charCodeAt(0));
-  decoded[field]=new Blob([bytes],{type:mime});
+  decoded[field]=decodeBlob(base64,mime);
  }
  return decoded;
 }
@@ -68,7 +70,8 @@ export async function exportProjectBackup(projectId:string){
  });
  if(!project)throw Error('Projekt ist nicht verfügbar.');
  const encoded=await Promise.all(tables.map(async(name,index)=>[name,await encodeRows(name,rows[index])] as const));
- return {project,file:new Blob([JSON.stringify({format:FORMAT,project,...Object.fromEntries(encoded)})],{type:'application/json'})};
+ const cover=project.coverImage instanceof Blob?{type:project.coverImage.type,base64:await readBase64(project.coverImage)}:undefined;
+ return {project,file:new Blob([JSON.stringify({format:FORMAT,project:{...project,coverImage:cover},...Object.fromEntries(encoded)})],{type:'application/json'})};
 }
 
 export async function readProjectBackup(file:File){
@@ -77,7 +80,14 @@ export async function readProjectBackup(file:File){
    typeof data.project.name!=='string'||!Array.isArray(data.plans))throw Error('Ungültiges Sicherungsformat.');
  const legacy=legacyFormats.has(data.format);
  if(!legacy&&data.format!==FORMAT)throw Error('Sicherungsversion wird nicht unterstützt.');
- const project=data.project as Project;
+ const {coverImage,...projectData}=data.project;
+ const project=projectData as Project;
+ if(coverImage!==undefined){
+  if(!isRecord(coverImage)||typeof coverImage.type!=='string'||!/^image\/(jpeg|png|webp)$/.test(coverImage.type)||typeof coverImage.base64!=='string'){
+   throw Error('Ungültiges Projekt-Titelbild in der Sicherung.');
+  }
+  project.coverImage=decodeBlob(coverImage.base64,coverImage.type);
+ }
  const selected:readonly TableName[]=legacy?legacyTables:tables;
  const collections=selected.map(name=>{
   const raw=data[name]??(legacy?[]:null);

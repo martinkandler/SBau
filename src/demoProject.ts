@@ -56,6 +56,7 @@ export async function ensureDemoProject(reset=false){
  const asset = await loadDemoAssets();
  const now = Date.now();
  const project:Project={
+  coverImage:asset(demoPhotos[4].file),
   id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0404', contract:'MUSTER-2026-0404',
   client:'Fiktive Stadt Neustadt', contractor:'Musterbau Ingenieurbau GmbH (fiktiv)',
   description:'Fiktiver Ersatzneubau einer Eisenbahnüberführung über die Lindenstraße mit Musterplänen, KI-generierter Fotodokumentation und Abrechnungsnachweisen.',

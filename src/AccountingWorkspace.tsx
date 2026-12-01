@@ -346,8 +346,8 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
     </span>}
    </button>
    {selected===p.id&&!heading&&<div className="accounting-detail">
-    {!p.archived&&<button type="button" className="primary" onClick={()=>onRecordPosition?.(p.id)}><Calculator size={16}/> Position abrechnen</button>}
     <strong>Langtext</strong><p>{p.longText||'Kein Langtext vorhanden'}</p><p>Vertragssumme Position: {fmt(p.contractQty*p.unitPrice)} € netto</p>
+    {!p.archived&&<button type="button" className="primary" onClick={()=>onRecordPosition?.(p.id)}><Calculator size={16}/> Position abrechnen</button>}
    </div>}
   </div>;
  })}{!displayed.length&&<p>Keine passenden Positionen vorhanden.</p>}</div>
