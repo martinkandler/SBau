@@ -1,4 +1,14 @@
-# 0.40.12 – Dashboard, Bereichsmenü und Titelbild
+# 0.40.14 – Projektmenü im Stil des Bereichsmenüs
+
+- „Projekte“ verwendet dieselben kompakten Menüzeilen, Gruppenüberschriften, Icons und Hervorhebungen beim Überfahren wie „Bereiche“. Die Aktionen sind in Projekt und Verwaltung gegliedert.
+
+## 0.40.13 – Einheitliche Menüs und Dialoge
+
+- Menüs, Dialoge und Karten verwenden die Farben und Rahmen des Projekt-Dashboards im Hellmodus, Dunkelmodus und bei automatischer Systemdarstellung.
+- Im Formular „Leistung zur Abrechnung melden“ sind Auswahlgruppen, Eingabefelder und die Aktionsleiste deutlicher voneinander abgesetzt.
+- Werkzeugleisten und aufklappbare Exportmenüs verwenden dieselben Farben.
+
+## 0.40.12 – Dashboard, Bereichsmenü und Titelbild
 
 - Dashboard-Kacheln und Menüs heben sich mit klareren Rahmen und leicht aufgehellten Flächen vom Hintergrund ab. Die helle Variante nutzt weiße Flächen auf Hellgrau.
 - Das Bereichsmenü ist in Projekt, Pläne und Bauteile, Dokumentation, Vertrag und Abrechnung sowie Verwaltung gegliedert. In beiden Darstellungen ist der aktive Bereich blau hervorgehoben.
