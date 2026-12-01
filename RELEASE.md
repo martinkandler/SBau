@@ -1,4 +1,3 @@
-# 0.40.8 – Leistungsverzeichnis mit zugeklappten Titeln
+# 0.40.9 – Klarere Gliederung im Leistungsverzeichnis
 
-- Hauptvertrag und Nachtrags-LV öffnen mit zugeklappten Titeln und Untertiteln.
-- Die Suche findet Positionen auch in zugeklappten Titeln. Positionen ohne zugehörigen Titel bleiben in der Liste sichtbar.
+Titel sind mit einem blauen Rand, kräftigerem Hintergrund und dem Label „Titel“ hervorgehoben. Untertitel haben einen helleren Blauton, eine eigene Einrückung und das Label „Untertitel“. Positionen bleiben neutral und haben ein Dateisymbol sowie eine weitere Einrückung. Das Layout ist für helle und dunkle Darstellung sowie schmale Bildschirme ausgelegt.

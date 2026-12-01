@@ -275,7 +275,29 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  <div className="billing-actions"><button className={kind==='Vertrag'?'primary':''} onClick={()=>{setKind('Vertrag');setExpandedTitles([]);setQuery('')}}>Hauptvertrag</button><button className={kind==='Nachtrag'?'primary':''} onClick={()=>{setKind('Nachtrag');setExpandedTitles([]);setQuery('')}}>Nachträge (99.*)</button><label className="accounting-upload"><Upload size={16}/> {busy?'Einlesen …':'LV importieren / ersetzen'}<input type="file" accept=".ribx81,.x81,.x83,.x84,.xml,.xlsx,.csv" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void previewFile(f);e.target.value=''}}/></label><button className="danger" onClick={()=>void removeLV()}><Trash2 size={16}/> LV löschen</button></div>
  <p className="accounting-meta">{imports.filter(i=>i.kind===kind).sort((a,b)=>b.created-a.created).slice(0,1).map(i=>`Letzter Import: ${i.fileName} · ${new Date(i.created).toLocaleString('de-DE')}`)[0]||'Noch kein Import'} · {current.filter(p=>!isHeading(p)&&!p.archived).length} Positionen</p>
  <label className="accounting-search"><Search size={17}/><input placeholder="OZ, Kurztext oder Langtext durchsuchen …" value={query} onChange={e=>setQuery(e.target.value)}/></label>
- <div className="accounting-lv-list">{displayed.map(p=><div key={p.id} className={'accounting-lv-row '+(isHeading(p)?'heading':'')}><button aria-expanded={isHeading(p)?titleExpanded(p):undefined} onClick={()=>isHeading(p)?toggleTitle(p):setSelected(selected===p.id?'':p.id)}>{isHeading(p)?titleExpanded(p)?<ChevronDown size={16}/>:<ChevronRight size={16}/>:<FileText size={15}/>}<strong>{p.oz}</strong><span>{p.text}</span>{!isHeading(p)&&<small>{p.contractQty} {p.unit} · EP {fmt(p.unitPrice)} €</small>}{p.archived&&<em>Archiviert</em>}</button>{selected===p.id&&!isHeading(p)&&<div className="accounting-detail"><strong>Langtext</strong><p>{p.longText||'Kein Langtext vorhanden'}</p><p>Vertragssumme Position: {fmt(p.contractQty*p.unitPrice)} € netto</p></div>}</div>)}{!displayed.length&&<p>Keine passenden Positionen vorhanden.</p>}</div>
+ <div className="accounting-lv-list">{displayed.map(p=>{
+  const heading=isHeading(p);
+  const expanded=heading&&titleExpanded(p);
+  const type=p.rowType==='Titel'?'title':p.rowType==='Untertitel'?'subtitle':'position';
+  const Icon=heading?(expanded?ChevronDown:ChevronRight):FileText;
+  return <div key={p.id} className={'accounting-lv-row lv-'+type+(heading?' heading':'')}>
+   <button type="button" aria-expanded={heading?expanded:undefined} onClick={()=>heading?toggleTitle(p):setSelected(selected===p.id?'':p.id)}>
+    <Icon className="lv-row-icon" size={16} aria-hidden="true"/>
+    <strong className="lv-row-oz">{p.oz}</strong>
+    <span className="lv-row-description">
+     {heading&&<span className="lv-row-kind">{p.rowType}</span>}
+     <span>{p.text}</span>
+    </span>
+    {(!heading||p.archived)&&<span className="lv-row-details">
+     {!heading&&<small>{p.contractQty} {p.unit} · EP {fmt(p.unitPrice)} €</small>}
+     {p.archived&&<em>Archiviert</em>}
+    </span>}
+   </button>
+   {selected===p.id&&!heading&&<div className="accounting-detail">
+    <strong>Langtext</strong><p>{p.longText||'Kein Langtext vorhanden'}</p><p>Vertragssumme Position: {fmt(p.contractQty*p.unitPrice)} € netto</p>
+   </div>}
+  </div>;
+ })}{!displayed.length&&<p>Keine passenden Positionen vorhanden.</p>}</div>
  {preview&&<div className="accounting-preview"><h3>Importvorschau: {preview.file}</h3><p>{preview.rows.filter(r=>r.rowType==='Position').length} Positionen · {preview.rows.filter(r=>r.rowType!=='Position').length} Titel/Untertitel · {preview.warnings.length} Hinweise</p>{preview.warnings.length>0&&<button type="button" onClick={()=>notify(preview.warnings.join('\n'))}>Importhinweise anzeigen</button>}<p><strong>Ersetzen:</strong> Bestehende OZ bleiben mit ihren Leistungsmeldungen verknüpft. Entfernte, noch referenzierte Positionen werden archiviert.</p><button onClick={()=>setPreview(null)}>Abbrechen</button><button className="primary" disabled={busy} onClick={()=>void applyImport()}><CheckCircle size={16}/> Import bestätigen</button></div>}
  </>:<><div className="accounting-heading"><div><h2><ClipboardList size={22}/> Abrechnungsvorbereitung</h2><p>Fortlaufender Abrechnungszettel als Zuarbeit für iTWO – keine Abschlagsrechnung.</p></div></div>
  <div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>Abrechnungszettel</h3><p>Zeitraum auswählen, Leistungen erfassen und zur Abrechnung übergeben.</p></div><button className="primary" onClick={()=>setShowNewSheet(v=>!v)}><Plus size={16}/> Neuer Zettel</button></div>
