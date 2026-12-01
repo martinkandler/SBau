@@ -54,7 +54,7 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
  const update=async(ph:Photo)=>{try{await db.photos.put({...ph,categoryId:parts.find(p=>p.id===ph.partId)?.categoryId||''});await onRefresh();if(isNew)advance();else setSelected(null)}catch(e){notify(String(e),'error')}};
  const remove=async(ph:Photo)=>{if(!(await confirmDialog(`Foto „${ph.name}“ endgültig löschen?`)))return;await db.photos.delete(ph.id);setSelected(null);await onRefresh()};
  const shown=photos.filter(ph=>(!buildingFilter||buildingId(ph)===buildingFilter)&&(!filter||ph.partId===filter)&&(!categoryFilter||ph.categoryId===categoryFilter)&&(!dateFrom||ph.captured>=dateFrom)&&(!dateTo||ph.captured<=dateTo)&&(!annotatedOnly||!!ph.annotation)&&(ph.name+' '+ph.description).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==='building'?buildingName(a).localeCompare(buildingName(b),'de')||a.name.localeCompare(b.name,'de'):sort==='part'?partName(a).localeCompare(partName(b),'de')||a.name.localeCompare(b.name,'de'):sort==='oldest'?a.captured.localeCompare(b.captured):sort==='name'?a.name.localeCompare(b.name,'de'):b.captured.localeCompare(a.captured));
- const download=async(ph:Photo)=>{const url=URL.createObjectURL(ph.original);const a=document.createElement('a');a.href=url;a.download=ph.name||'Foto';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ const download=(ph:Photo)=>downloadBlob(ph.original,ph.name||'Foto');
  const selectedPhotos=shown.filter(ph=>checked.includes(ph.id));
  const report=async(title:string)=>{
   setReportTitle(null);

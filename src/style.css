@@ -115,7 +115,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .brand-logo{height:31px;width:100px;object-fit:contain;background:white;border-radius:4px;padding:2px 5px;flex-shrink:0}
 .asbuilt-color{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px;background:var(--panel,var(--surface,#fff));color:inherit}
 .asbuilt-color input{width:36px;height:29px;padding:1px;cursor:pointer}
-.billing{max-width:1600px;margin:auto}.billing-heading,.billing-toolbar,.billing-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.billing-actions button,.billing-toolbar button{display:inline-flex;gap:6px;align-items:center}.billing-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.billing-kpis>div{padding:18px;border:1px solid var(--border,#68738155);border-radius:12px;background:var(--surface,#ffffff08)}.billing-kpis small{display:block;opacity:.7;margin-bottom:8px}.billing-kpis strong{font-size:clamp(16px,2vw,24px)}.billing-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.billing-tabs button.active,.billing-list button.active{background:#2674c7;color:#fff}.billing-layout{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);gap:16px;margin-top:16px}.billing-list,.billing-detail{min-width:0;border:1px solid var(--border,#68738155);border-radius:12px;padding:14px}.billing-list button{display:flex;flex-direction:column;text-align:left;gap:4px;width:100%;margin-bottom:6px;padding:9px;border-radius:8px}.billing-list small{opacity:.75}.billing-form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.billing-form input,.billing-form select{min-width:100px;flex:1 1 140px;max-width:320px}.billing-table{width:100%;border-collapse:collapse;margin:16px 0}.billing-table th,.billing-table td{border-bottom:1px solid var(--border,#68738155);padding:10px;text-align:left}.billing-error{color:var(--bad-text,#619be0)}.billing-info{color:var(--ok-text,#2a5e9b)}.billing-plan{position:relative;max-width:100%;cursor:crosshair;line-height:0;overflow:hidden;background:#eee}.billing-plan canvas{width:100%;height:auto}.billing-plan svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.billing-detail{overflow:auto}@media(max-width:850px){.billing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.billing-layout{grid-template-columns:1fr}.brand-logo{width:74px;height:27px}.billing-table{font-size:12px}}
+.billing-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.billing-actions button{display:inline-flex;gap:6px;align-items:center}
+.billing-table{width:100%;border-collapse:collapse;margin:16px 0}
+.billing-table th,.billing-table td{border-bottom:1px solid var(--border,#68738155);padding:10px;text-align:left}
+@media(max-width:850px){.brand-logo{width:74px;height:27px}.billing-table{font-size:12px}}
 
 /* 0.35.1: compact drawing controls and information overview */
 .drawing-controls,.drawing-setting{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -187,8 +191,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 /* 0.37.2 – LV import and title hierarchy */
 .lv-preview{border:1px solid var(--border,#68738155);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface,#ffffff08)}
 .lv-preview-scroll{max-height:340px;overflow:auto}.lv-preview details{margin:12px 0}.lv-preview li{margin:4px 0}
-.billing-list button.lv-heading{font-weight:700;background:var(--surface,#ffffff10);border:1px solid var(--border,#68738155)}
-.billing-list button.lv-heading.active{background:#2674c7}
 
 /* sbau.akte 0.37.3: branding, reliable system theme and responsive navigation */
 :root,[data-theme=light]{color-scheme:light}
@@ -470,3 +472,8 @@ button.danger,.danger{color:var(--action-danger,#264562)!important}
 .accounting-review-table th,.accounting-review-table td{vertical-align:top}
 .accounting-review-issues{padding-inline-start:18px;margin:6px 0;color:var(--link-text,#1f5f9c)}
 .missing-attachment{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-block:5px}
+
+.dash-draft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:8px;flex-wrap:wrap}
+.dash-draft strong,.dash-draft small{display:block;overflow-wrap:anywhere}
+.dash-draft small,.accounting-draft-status{color:var(--muted,#586a7f)}
+.accounting-draft-status{margin-inline-end:auto;align-self:center;font-size:.875rem}

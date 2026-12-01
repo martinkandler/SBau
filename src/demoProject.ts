@@ -1,4 +1,4 @@
-import {db,defaults,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type AsBuiltChange,type PlanRevision,type AccountingSheet,type AccountingEntry,type LVImportRecord} from './db';
+import {db,defaults,projectDataTables,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type AsBuiltChange,type PlanRevision,type AccountingSheet,type AccountingEntry,type LVImportRecord} from './db';
 import {demoPlans, demoPhotos, demoDocuments, demoRevision, loadDemoAssets, PDF} from './demoAssets';
 export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0404';
 const demo=(id:string)=>`${DEMO_ID}-${id}`;
@@ -106,7 +106,7 @@ export async function ensureDemoProject(reset=false){
  const lvPositions:LVPosition[]=groups.flatMap((g,i)=>{const oz=String(i+1).padStart(2,'0');return [{id:demo('title-'+i),projectId:DEMO_ID,oz,text:g[0][0],unit:'',contractQty:0,unitPrice:0,kind:'Hauptvertrag',rowType:'Titel' as const},...g.map(([,text,unit,contractQty,unitPrice],j)=>({id:demo(`lv-${i}-${j}`),projectId:DEMO_ID,oz:`${oz}.${String((j+1)*10).padStart(3,'0')}`,text,unit,contractQty,unitPrice,kind:'Hauptvertrag',rowType:'Position' as const,longText:`${text} einschließlich erforderlicher Nebenleistungen, Lieferung, Ausführung und Dokumentation. Abrechnung nach nachgewiesener Menge in ${unit}. Fiktive Musterposition.`}))]});
  for(const [i,text,unit,contractQty,unitPrice] of [[1,'Zusätzliche Wasserhaltung','h',160,95],[2,'Zusätzliche Leitungsquerung','St',2,4800]] as const)lvPositions.push({id:demo('nt-'+i),projectId:DEMO_ID,oz:`NT${i}.010`,text,unit,contractQty,unitPrice,kind:`Nachtrag ${i}`,rowType:'Position',longText:'Zusätzliche Leistung – fiktiver Nachtrag.'});
  const measurements:Measurement[]=lvPositions.filter(v=>v.rowType==='Position').slice(0,20).map((v,i)=>({id:demo('measurement-'+i),projectId:DEMO_ID,positionId:v.id,description:`Musteraufmaß ${v.text}`,expression:String(Math.round(v.contractQty*.65*100)/100),quantity:Math.round(v.contractQty*.65*100)/100,partId:parts[i%parts.length].id,created:now+i}));
- const snapshots:BillingSnapshot[]=[1,2].map((number)=>{const rows=lvPositions.filter(v=>v.rowType==='Position').map((v,i)=>({positionId:v.id,oz:v.oz,text:v.text,unit:v.unit,quantity:Math.round(v.contractQty*(number===1?.3:.65)*100)/100,unitPrice:v.unitPrice,amount:Math.round(v.contractQty*(number===1?.3:.65)*100)/100*v.unitPrice}));const total=rows.reduce((sum,r)=>sum+r.amount,0);return{id:demo('billing-'+number),projectId:DEMO_ID,number,created:now-86400000*(3-number),status:'DEMO – Musterabrechnung',rows,total,previousTotal:number===1?0:lvPositions.reduce((sum,v)=>sum+Math.round(v.contractQty*.3*100)/100*v.unitPrice,0)}});
+ const snapshots:BillingSnapshot[]=[1,2].map((number)=>{const rows=lvPositions.filter(v=>v.rowType==='Position').map(v=>({positionId:v.id,oz:v.oz,text:v.text,unit:v.unit,quantity:Math.round(v.contractQty*(number===1?.3:.65)*100)/100,unitPrice:v.unitPrice,amount:Math.round(v.contractQty*(number===1?.3:.65)*100)/100*v.unitPrice}));const total=rows.reduce((sum,r)=>sum+r.amount,0);return{id:demo('billing-'+number),projectId:DEMO_ID,number,created:now-86400000*(3-number),status:'DEMO – Musterabrechnung',rows,total,previousTotal:number===1?0:lvPositions.reduce((sum,v)=>sum+Math.round(v.contractQty*.3*100)/100*v.unitPrice,0)}});
  const planAreas:PlanArea[]=[
   {id:demo('area-building'),projectId:DEMO_ID,planId:plans[0].id,page:1,entityType:'building',entityId:buildings[0].id,markerType:'area',color:'#2674c7',points:[{x:.430,y:.441},{x:.584,y:.441},{x:.584,y:.584},{x:.430,y:.584}]},
   {id:demo('area-part'),projectId:DEMO_ID,planId:plans[2].id,page:1,entityType:'part',entityId:parts[0].id,markerType:'area',color:'#155a9c',points:[{x:.203,y:.566},{x:.774,y:.566},{x:.774,y:.606},{x:.203,y:.606}]},
@@ -138,9 +138,7 @@ export async function ensureDemoProject(reset=false){
   {...change,id:demo('change-1-arrow'),tool:'arrow',points:[{x:325,y:410},{x:350,y:435}]},
   {...change,id:demo('change-2'),groupId:demo('change-2'),number:'Ä-002',name:'Leitungslage Nord',description:'Einmessung DN01.',partId:parts[13].id,categoryIds:[parts[13].categoryId],points:[{x:538,y:625},{x:538,y:780}]},
  ];
- const tables=[db.accountingEntries,db.accountingSheets,db.lvImports,db.buildings,db.categories,
-  db.parts,db.plans,db.photos,db.documents,db.lvPositions,db.measurements,db.billingSnapshots,
-  db.planAreas,db.planRevisions,db.documentKinds,db.fieldCounters,db.asBuilt,db.partChecks,db.appCategories,db.projectCategorySettings];
+ const tables=projectDataTables.map(name=>db[name]);
  await db.transaction('rw',[db.projects,...tables],async()=>{
   const existing=await db.projects.get(DEMO_ID);
   if(existing&&!existing.deleted&&!reset)return;

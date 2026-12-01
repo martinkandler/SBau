@@ -1,5 +1,5 @@
 import {createPortal} from 'react-dom';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {AlertTriangle,Info,X} from 'lucide-react';
 
 /*
@@ -124,11 +124,6 @@ export function DialogHost(){
   }}/>,document.body):null;
 }
 
-/** Fehler bleiben sichtbar, bis sie ausdrücklich bestätigt werden. */
-export function useErrorPopup(message:string,clear:(value:string)=>void){
- useEffect(()=>{if(message){notify(message,'error');clear('')}},[message,clear]);
-}
-
-export function usePopupErrorState():[string,(message:string)=>void]{
- const setError=useCallback((message:string)=>{if(message)notify(message,'error')},[]);return ['',setError];
+export function showError(message:string){
+ notify(message,'error');
 }

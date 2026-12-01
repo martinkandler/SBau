@@ -1,6 +1,6 @@
 import {notify} from './dialogs';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, FileText, FolderArchive } from 'lucide-react';
 import {
   db,

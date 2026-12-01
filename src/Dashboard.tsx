@@ -1,7 +1,7 @@
 import {lvKind} from './lvKind';
 import {useEffect,useMemo,useState,type ReactElement} from 'react';
 import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map as MapIcon,Pencil} from 'lucide-react';
-import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingSheet} from './db';
+import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingDraft,type AccountingSheet} from './db';
 import {evidence,detectEvidence} from './evidence';
 
 type Props={
@@ -13,8 +13,9 @@ type Props={
   documents:ConstructionDocument[];
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
+  onResumeDraft:(id:string)=>void;
 };
-type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[]};
+type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[];drafts:AccountingDraft[]};
 type Attention={key:string;text:string;count?:number;area:string;tone:'todo'|'warn'};
 
 const money=(v:number)=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -25,7 +26,7 @@ const plural=(n:number,one:string,many:string)=>n===1?one:many;
 const GAP_AREA:Record<string,string>={photos:'Fotodokumentation',asbuilt:'Bestandsplanung'};
 
 /** Projekt-Dashboard: Überblick über Stand, offene Punkte, Abrechnung und letzte Änderungen. */
-export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit}:Props){
+export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit,onResumeDraft}:Props){
   const [extra,setExtra]=useState<Extra|null>(null);
 
   useEffect(()=>{
@@ -34,8 +35,9 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       db.asBuilt.where('projectId').equals(project.id).toArray(),
       db.lvPositions.where('projectId').equals(project.id).toArray(),
       db.accountingEntries.where('projectId').equals(project.id).toArray(),
-      db.accountingSheets.where('projectId').equals(project.id).toArray()
-    ]).then(([changes,positions,entries,sheets])=>{if(alive)setExtra({changes,positions,entries,sheets})});
+      db.accountingSheets.where('projectId').equals(project.id).toArray(),
+      db.accountingDrafts.where('projectId').equals(project.id).toArray()
+    ]).then(([changes,positions,entries,sheets,drafts])=>{if(alive)setExtra({changes,positions,entries,sheets,drafts})});
     return()=>{alive=false};
   },[project.id]);
 
@@ -160,6 +162,21 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
         <button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><FileText size={16}/> Zum Leistungsverzeichnis</button>
         <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
       </section>
+
+      {!!extra?.drafts.length&&<section className="dash-card" aria-labelledby="dash-h-drafts">
+        <h2 id="dash-h-drafts">Offene Leistungsentwürfe</h2>
+        <ul className="dash-list">{extra.drafts.slice().sort((a,b)=>b.updated-a.updated).map(draft=>{
+          const entry=draft.entry;
+          const position=extra.positions.find(item=>item.id===entry.positionId);
+          const partNames=parts.filter(part=>entry.partIds.includes(part.id)).map(part=>part.name);
+          const sheet=extra.sheets.find(item=>item.id===entry.sheetId);
+          return <li key={draft.id} className="dash-draft">
+            <div><strong>{position?[position.oz,position.text].join(' · '):'Leistung ohne LV-Position'}</strong>
+            <small>{[partNames.join(', '),sheet?.name,[entry.quantityText,position?.unit].filter(Boolean).join(' '),day(draft.updated)].filter(Boolean).join(' · ')}</small></div>
+            <button type="button" onClick={()=>onResumeDraft(draft.id)}>Weiterbearbeiten</button>
+          </li>;
+        })}</ul>
+      </section>}
 
       <section className="dash-card" aria-labelledby="dash-h-recent">
         <h2 id="dash-h-recent">Zuletzt hinzugefügt</h2>

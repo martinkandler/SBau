@@ -1,7 +1,7 @@
-# 0.40.4 – Vom Plan zur Abrechnung
+# 0.40.5 – Leistungsentwürfe und Projektsicherung
 
-- Leistungen aus der Bauteilakte erfassen. Bauwerk, Bauteil und zuletzt geöffneter Plan sind vorausgewählt. Abrechnungszettel, LV-Position und Anlagen bleiben wählbar.
-- Feldaufmaß-Skizze groß öffnen und mit Maus, Finger oder Stift bearbeiten. Beim Verwerfen geänderter Leistungsdaten erscheint eine Rückfrage.
-- Abrechnungszettel vor PDF- und ZIP-Export prüfen. Die Übersicht zeigt OZ, Menge, Einheit, Feldaufmaß und Anlagen je Leistung. Fehlende Anlagen lassen sich direkt am Eintrag korrigieren.
-- Planviewer merkt sich die zuletzt betrachtete Seite, den Ausschnitt und die Sichtbarkeit der Markierungen je Plan während der Sitzung.
-- Im Musterprojekt DEMO-0404 lässt sich der Ablauf am Fundament F01 mit der LV-Position „Fundamentbeton C30/37“ prüfen. Der Plan „Baustelleneinrichtung und Verkehrsführung“ enthält zwei Seiten für den Rückkehrtest.
+- Geänderte Leistungsmeldungen werden lokal als Entwurf gesichert. Das Projekt-Dashboard zeigt offene Entwürfe mit direktem Einstieg.
+- Eine Änderung an einer bereits gespeicherten Leistung bleibt bis zum Speichern separat. Entwürfe zählen nicht zur Abrechnung und erscheinen nicht im PDF-, ZIP- oder Datenexport eines Abrechnungszettels.
+- Neue Feldaufmaßnummern werden beim Speichern vergeben. „Speichern und PDF herunterladen“ speichert die Leistung und vergibt dabei die Nummer.
+- Projektsicherungen enthalten Abrechnungszettel, Positionen, Anlagen, Feldaufmaßskizzen mit Bildern, Entwürfe und den Nummernstand. Frühere Sicherungsformate können weiterhin importiert werden.
+- Unbenutzte Abrechnungs- und Exportmodule sowie doppelte Planviewer-Logik entfernt. Gemeinsame CSV- und Downloadfunktionen verwendet. Der TypeScript-Build prüft auf ungenutzte lokale Variablen und Parameter.

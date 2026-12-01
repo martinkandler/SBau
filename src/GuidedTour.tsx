@@ -218,6 +218,14 @@ export const TOUR_STEPS:TourStep[]=[
   },
   {
     "chapter": "Leistungsverzeichnis und Abrechnung",
+    "title": "Leistung als Entwurf sichern",
+    "description": "Eingaben, verknüpfte Anlagen und die Feldaufmaßskizze werden lokal gesichert. Offene Entwürfe lassen sich im Dashboard fortsetzen.",
+    "area": "Abrechnung",
+    "selector": ".accounting-sheet-panel",
+    "task": "Erfasse für Fundament F01 eine neue Leistung mit 84,00 m³. Schließe den Entwurf und öffne ihn wieder über das Dashboard."
+  },
+  {
+    "chapter": "Leistungsverzeichnis und Abrechnung",
     "title": "Feldaufmaß als PDF",
     "description": "Einseitiges A4-Blatt mit Leistungszuordnung, Berechnung, Skizze, Gesamtmenge und festen Unterschriftsfeldern. Texte sind kopierbar; Fotos bleiben Rasterbilder.",
     "area": "Abrechnung",

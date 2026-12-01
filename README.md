@@ -1,4 +1,12 @@
-# 0.40.4 – Vom Plan zur Abrechnung
+# 0.40.5 – Leistungsentwürfe und Projektsicherung
+
+- Geänderte Leistungsmeldungen werden lokal als Entwurf gesichert. Das Projekt-Dashboard zeigt offene Entwürfe mit direktem Einstieg.
+- Eine Änderung an einer bereits gespeicherten Leistung bleibt bis zum Speichern separat. Entwürfe zählen nicht zur Abrechnung und erscheinen nicht im PDF-, ZIP- oder Datenexport eines Abrechnungszettels.
+- Neue Feldaufmaßnummern werden beim Speichern vergeben. „Speichern und PDF herunterladen“ speichert die Leistung und vergibt dabei die Nummer.
+- Projektsicherungen enthalten Abrechnungszettel, Positionen, Anlagen, Feldaufmaßskizzen mit Bildern, Entwürfe und den Nummernstand. Frühere Sicherungsformate können weiterhin importiert werden.
+- Unbenutzte Abrechnungs- und Exportmodule sowie doppelte Planviewer-Logik entfernt. Gemeinsame CSV- und Downloadfunktionen verwendet. Der TypeScript-Build prüft auf ungenutzte lokale Variablen und Parameter.
+
+## 0.40.4 – Vom Plan zur Abrechnung
 
 - Leistungen aus der Bauteilakte erfassen. Bauwerk, Bauteil und zuletzt geöffneter Plan sind vorausgewählt. Abrechnungszettel, LV-Position und Anlagen bleiben wählbar.
 - Feldaufmaß-Skizze groß öffnen und mit Maus, Finger oder Stift bearbeiten. Beim Verwerfen geänderter Leistungsdaten erscheint eine Rückfrage.
@@ -146,7 +154,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.40.4 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.40.5 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
