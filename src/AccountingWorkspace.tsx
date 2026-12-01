@@ -11,7 +11,7 @@ import LVPicker from './LVPicker';
 import FieldSketch,{paintSketch} from './FieldSketch';
 import {confirmDialog,notify,showError} from './dialogs';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,ClipboardList,Plus,Upload,Trash2,Search,ChevronDown,ChevronRight,Download,Save,FileText,CheckCircle,Copy,Pencil,X,ArrowRightLeft} from 'lucide-react';
+import {BookOpen,ClipboardList,Plus,Upload,Trash2,Search,ChevronDown,ChevronRight,Download,Save,FileText,CheckCircle,Copy,Pencil,X,ArrowRightLeft,Calculator} from 'lucide-react';
 import {db,uid,type Category,type LVPosition,type Building,type Part,type Plan,type ConstructionDocument,type Photo,type AccountingSheet,type AccountingEntry,type AccountingDraft,type LVImportRecord} from './db';
 import {parseCSV,parseLVTable,parseGAEB,type LVRow} from './lvImport';
 import {newA4Page,exportA4Canvases} from './printLayout';
@@ -29,10 +29,10 @@ const parseFile=async(file:File):Promise<{rows:LVRow[];warnings:string[]}>=>{if(
 const searchText=(s:string)=>s.toLocaleLowerCase('de').normalize('NFKC').trim();
 function PhotoThumb({photo}:{photo:Photo}){const [url,setUrl]=useState('');useEffect(()=>{const u=URL.createObjectURL(photo.annotation||photo.original);setUrl(u);return()=>URL.revokeObjectURL(u)},[photo]);return <a href={url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}><img className="accounting-thumb" src={url} alt={photo.name} loading="lazy"/></a>}
 function EvidencePicker({title,items,selected,onChange}:{title:string;items:{id:string;name:string;detail?:string;photo?:Photo}[];selected:string[];onChange:(ids:string[])=>void}){const [query,setQuery]=useState(''),[only,setOnly]=useState(false),[limit,setLimit]=useState(30);const matches=items.filter(i=>(!only||selected.includes(i.id))&&searchText(i.name+' '+(i.detail||'')).includes(searchText(query)));return <details className="wide accounting-picker"><summary>{title} · {selected.length} ausgewählt</summary><input aria-label={title+' suchen'} placeholder="Suchen …" value={query} onChange={e=>{setQuery(e.target.value);setLimit(30)}}/><label className="accounting-check"><input type="checkbox" checked={only} onChange={e=>{setOnly(e.target.checked);setLimit(30)}}/> Nur ausgewählte</label><div className={"accounting-results"+(items.some(i=>i.photo)?" accounting-photo-grid":"")}>{matches.slice(0,limit).map(i=><div className="accounting-result" key={i.id}><label className="accounting-check"><input type="checkbox" checked={selected.includes(i.id)} onChange={e=>onChange(e.target.checked?[...selected,i.id]:selected.filter(id=>id!==i.id))}/><span>{i.name}<small>{i.detail}</small></span></label>{i.photo&&<PhotoThumb photo={i.photo}/>}</div>)}</div><small>{Math.min(limit,matches.length)} von {matches.length} Treffern</small>{matches.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+30)}>Weitere anzeigen</button>}</details>}
-export type AccountingStart={projectId:string}&({partId:string;planId:string}|{draftId:string});
+export type AccountingStart={projectId:string}&({partId:string;planId:string}|{draftId:string}|{positionId:string});
 type PartStart=Extract<AccountingStart,{partId:string}>;
-type Props={projectId:string;mode:'lv'|'accounting';parts:Part[];plans:Plan[];start?:AccountingStart|null;onStartConsumed?:()=>void};
-export default function AccountingWorkspace({projectId,mode,parts,plans,start,onStartConsumed}:Props){
+type Props={projectId:string;mode:'lv'|'accounting';parts:Part[];plans:Plan[];start?:AccountingStart|null;onStartConsumed?:()=>void;onRecordPosition?:(id:string)=>void};
+export default function AccountingWorkspace({projectId,mode,parts,plans,start,onStartConsumed,onRecordPosition}:Props){
  const [positions,setPositions]=useState<LVPosition[]>([]),[imports,setImports]=useState<LVImportRecord[]>([]),[sheets,setSheets]=useState<AccountingSheet[]>([]),[entries,setEntries]=useState<AccountingEntry[]>([]);
  const [kind,setKind]=useState<'Vertrag'|'Nachtrag'>('Vertrag'),[query,setQuery]=useState(''),[expandedTitles,setExpandedTitles]=useState<string[]>([]),[selected,setSelected]=useState('');
  const [preview,setPreview]=useState<{file:string;rows:LVRow[];warnings:string[]}|null>(null),[busy,setBusy]=useState(false);
@@ -46,6 +46,9 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
 
  useEffect(()=>{void db.buildings.where('projectId').equals(projectId).toArray().then(setBuildings)},[projectId]);
  const [photoPart,setPhotoPart]=useState('');
+ const [lockedPosition,setLockedPosition]=useState(false);
+ const [lvTarget,setLvTarget]=useState<{positionId:string;sheetId:string;duplicates?:AccountingEntry[]}|null>(null);
+ const [choosingTarget,setChoosingTarget]=useState(false);
  const [saving,setSaving]=useState(false);
  const [loaded,setLoaded]=useState(false);
  const [sketchExpanded,setSketchExpanded]=useState(false);
@@ -54,6 +57,7 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
  const initialRequest=useRef<AccountingStart|null>(null);
  const closePending=useRef(false);
  const openEditor=(item:AccountingEntry,saved?:AccountingEntry,restored?:AccountingDraft)=>{
+  setLockedPosition(false);
   draft.begin(item,restored?restored.baseUpdated:saved?.updated,restored);
   setLvOpen(false);setTreePicker(null);setPhotoPart('');setSketchExpanded(false);setEditing(item);
  };
@@ -63,20 +67,11 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
    openEditor(restored?.entry||item,item,restored);
   }catch(error){showError(String(error))}
  };
- const closeEditor=async()=>{
-  if(saving||closePending.current)return;
-  closePending.current=true;
-  try{
-   await draft.flush();
-   setSketchExpanded(false);setEditing(null);
-  }catch(error){showError('Entwurf konnte nicht gesichert werden: '+String(error))}
-  finally{closePending.current=false}
- };
  const discardDraft=async()=>{
   if(saving||closePending.current)return;
   closePending.current=true;
   try{
-   if(!await confirmDialog('Leistungsentwurf verwerfen? Bereits gespeicherte Leistungen bleiben erhalten.',{confirmLabel:'Verwerfen',cancelLabel:'Weiter bearbeiten',danger:true}))return;
+   if(draft.status!=='empty'&&!await confirmDialog('Leistungsentwurf verwerfen? Bereits gespeicherte Leistungen bleiben erhalten.',{confirmLabel:'Verwerfen',cancelLabel:'Weiter bearbeiten',danger:true}))return;
    await draft.discard();
    setSketchExpanded(false);setEditing(null);
   }catch(error){showError(String(error))}
@@ -103,11 +98,30 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
  const previewFile=async(f:File)=>{try{setBusy(true);const result=await parseFile(f);if(!result.rows.length)throw Error('Keine LV-Positionen erkannt');const normalized=result.rows.map(r=>({...r,kind:kind}));setPreview({file:f.name,rows:normalized,warnings:result.warnings});if(result.warnings.length)notify(result.warnings.join('\n'),'info')}catch(e){showError(String(e))}finally{setBusy(false)}};
  const applyImport=async()=>{if(!preview)return;setBusy(true);try{const existing=positions.filter(p=>lvKind(p.kind)===kind);const ids=new Map(existing.map(p=>[p.oz,p.id]));const rows=preview.rows.map(r=>({id:ids.get(r.oz)||uid(),projectId,oz:r.oz,text:r.text,unit:r.unit,contractQty:r.qty,unitPrice:r.price,kind,rowType:r.rowType,longText:r.longText} as LVPosition));const newIds=new Set(rows.map(p=>p.id));const missing=existing.filter(p=>!newIds.has(p.id));const linked=new Set(entries.map(e=>e.positionId));const retained=missing.filter(p=>linked.has(p.id)).map(p=>({...p,archived:true}));await db.transaction('rw',db.lvPositions,db.lvImports,async()=>{await db.lvPositions.bulkPut([...rows.map(p=>({...p,archived:false})),...retained]);await db.lvPositions.bulkDelete(missing.filter(p=>!linked.has(p.id)).map(p=>p.id));await db.lvImports.add({id:uid(),projectId,kind,fileName:preview.file,created:Date.now(),rows:preview.rows.length})});notify(`${rows.length} LV-Zeilen übernommen. ${retained.length} verknüpfte entfallene Positionen archiviert.`);setPreview(null);await refresh()}catch(e){showError('Import fehlgeschlagen: '+String(e))}finally{setBusy(false)}};
  const removeLV=async()=>{const affected=positions.filter(p=>lvKind(p.kind)===kind);if(!(await confirmDialog(`${kind==='Vertrag'?'Hauptvertrag':'Nachtrags-LV'} löschen? Verknüpfte Positionen bleiben archiviert.`)))return;const linked=new Set(entries.map(e=>e.positionId));await db.transaction('rw',db.lvPositions,db.lvImports,async()=>{await db.lvPositions.bulkPut(affected.filter(p=>linked.has(p.id)).map(p=>({...p,archived:true})));await db.lvPositions.bulkDelete(affected.filter(p=>!linked.has(p.id)).map(p=>p.id));await db.lvImports.where('projectId').equals(projectId).filter(i=>i.kind===kind).delete()});await refresh()};
- const createSheet=async()=>{if(!sheetName.trim()||!from||!to||from>to){showError('Bitte Bezeichnung und gültigen Zeitraum eingeben');return}const item:AccountingSheet={id:uid(),projectId,name:sheetName.trim(),from,to,status:'Entwurf',created:Date.now(),updated:Date.now()};await db.accountingSheets.add(item);setSheetId(item.id);setSheetName('');await refresh();if(start&&'partId' in start){setShowNewSheet(false);newEntry(item,start);onStartConsumed?.()}};
+ const addSheet=async()=>{
+  if(!sheetName.trim()||!from||!to||from>to)throw Error('Bitte Bezeichnung und gültigen Zeitraum eingeben.');
+  const now=Date.now();
+  const sheet:AccountingSheet={id:uid(),projectId,name:sheetName.trim(),from,to,status:'Entwurf',created:now,updated:now};
+  await db.accountingSheets.add(sheet);
+  setSheets(previous=>[sheet,...previous]);
+  setSheetName('');
+  return sheet;
+ };
+ const createSheet=async()=>{
+  if(choosingTarget)return;
+  setChoosingTarget(true);
+  try{
+   const sheet=await addSheet();
+   setSheetId(sheet.id);
+   setShowNewSheet(false);
+   if(start&&'partId' in start){newEntry(sheet,start);onStartConsumed?.()}
+  }catch(error){showError(String(error))}
+  finally{setChoosingTarget(false)}
+ };
  const saveSheet=async()=>{if(!sheetEditor)return;const name=sheetEditor.name.trim();if(!name||!sheetEditor.from||!sheetEditor.to||sheetEditor.from>sheetEditor.to){showError('Bitte Bezeichnung und gültigen Zeitraum eingeben');return}await db.accountingSheets.update(sheetEditor.id,{name,from:sheetEditor.from,to:sheetEditor.to,updated:Date.now()});setSheetEditor(null);await refresh()};
  const deleteSheet=async()=>{if(!currentSheet)return;const count=sheetEntries.length;if(!(await confirmDialog(`Abrechnungszettel \"${currentSheet.name}\" mit ${count} Leistungseinträgen endgültig löschen? LV-Positionen und Nachweise bleiben erhalten.`)))return;await db.transaction('rw',db.accountingSheets,db.accountingEntries,async()=>{await db.accountingEntries.where('sheetId').equals(currentSheet.id).delete();await db.accountingSheets.delete(currentSheet.id)});setSheetId('');notify('Abrechnungszettel gelöscht. LV und Dokumente bleiben erhalten.');await refresh()};
  useEffect(()=>{
-  if(!editing&&!sheetEditor&&!exportReview)return;
+  if(!editing&&!sheetEditor&&!exportReview&&!lvTarget)return;
   const onKey=(event:KeyboardEvent)=>{
    if(event.key!=='Escape'||event.defaultPrevented)return;
    if(sketchExpanded){setSketchExpanded(false);return}
@@ -115,20 +129,53 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
    if(lvOpen){setLvOpen(false);return}
    if(sheetEditor){setSheetEditor(null);return}
    if(exportReview){setExportReview(null);return}
-   if(editing)void closeEditor();
+   if(lvTarget){if(!choosingTarget)setLvTarget(null);return}
+   if(editing)void discardDraft();
   };
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
- },[editing,sheetEditor,lvOpen,treePicker,sketchExpanded,exportReview,saving]);
- const newEntry=(sheet:AccountingSheet,context?:PartStart)=>{
+ },[editing,sheetEditor,lvOpen,treePicker,sketchExpanded,exportReview,saving,lvTarget,choosingTarget,draft.status]);
+ const newEntry=(sheet:AccountingSheet,context?:PartStart,positionId='')=>{
   const part=context?parts.find(p=>p.id===context.partId):undefined;
   const plan=context?plans.find(p=>p.id===context.planId):undefined;
   const now=Date.now();
   openEditor({
-   id:uid(),projectId,sheetId:sheet.id,positionId:'',buildingIds:part?.buildingId?[part.buildingId]:[],
+   id:uid(),projectId,sheetId:sheet.id,positionId,buildingIds:part?.buildingId?[part.buildingId]:[],
    partIds:part?[part.id]:[],date:today(),description:'',basis:'plan',quantityText:'',formula:'',
    planId:plan?.id||'',planIds:plan?[plan.id]:[],documentIds:[],photoIds:[],note:'',status:'Erfasst',created:now,updated:now,
   });
+ };
+ const proceedFromLV=async(selection:'check'|'new'|AccountingEntry='check')=>{
+  if(!lvTarget||choosingTarget)return;
+  setChoosingTarget(true);
+  try{
+   const pos=await db.lvPositions.get(lvTarget.positionId);
+   if(!pos||pos.projectId!==projectId||isHeading(pos)||pos.archived)throw Error('Die LV-Position ist nicht mehr verfügbar.');
+   let sheet:AccountingSheet|undefined;
+   if(!lvTarget.sheetId){
+    sheet=await addSheet();
+   }else{
+    sheet=await db.accountingSheets.get(lvTarget.sheetId);
+    if(!sheet||sheet.projectId!==projectId||sheet.status==='Abgeschlossen')throw Error('Der Abrechnungszettel ist nicht zur Bearbeitung verfügbar.');
+   }
+   if(selection==='check'){
+    const duplicates=await db.accountingEntries.where('sheetId').equals(sheet.id)
+     .filter(entry=>entry.projectId===projectId&&entry.positionId===pos.id).sortBy('created');
+    if(duplicates.length){setLvTarget({...lvTarget,duplicates});return}
+   }
+   if(typeof selection==='object'){
+    const saved=await db.accountingEntries.get(selection.id);
+    if(!saved||saved.projectId!==projectId||saved.sheetId!==sheet.id||saved.positionId!==pos.id){
+     throw Error('Die ausgewählte Leistung ist nicht mehr vorhanden. Wähle den Zettel erneut.');
+    }
+    const restored=await db.accountingDrafts.get(saved.id);
+    openEditor(restored?.entry||saved,saved,restored);
+   }else newEntry(sheet,undefined,pos.id);
+   setLockedPosition(true);
+   setSheetId(sheet.id);
+   setLvTarget(null);
+  }catch(error){showError(String(error))}
+  finally{setChoosingTarget(false)}
  };
  useEffect(()=>{
   if(mode!=='accounting'||!loaded||!start||initialRequest.current===start)return;
@@ -139,6 +186,11 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
     setSheetId(restored.entry.sheetId);
     openEditor(restored.entry,undefined,restored);
    }).catch(error=>showError(String(error))).finally(()=>onStartConsumed?.());
+   return;
+  }
+  if('positionId' in start){
+   setLvTarget({positionId:start.positionId,sheetId:sheets.find(sheet=>sheet.status!=='Abgeschlossen')?.id||''});
+   onStartConsumed?.();
    return;
   }
   const target=sheets.find(sheet=>sheet.id===sheetId&&sheet.status!=='Abgeschlossen')
@@ -183,6 +235,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   await assertDraftRevision(entry.id,pending.revision);
   const sheet=await db.accountingSheets.get(entry.sheetId);
   if(!sheet||sheet.projectId!==projectId)throw Error('Der ausgewählte Abrechnungszettel ist nicht mehr verfügbar.');
+  if(lockedPosition&&sheet.status==='Abgeschlossen')throw Error('Der Abrechnungszettel wurde inzwischen abgeschlossen.');
   const stored=await db.accountingEntries.get(entry.id);
   if(stored?.updated!==pending.baseUpdated)throw Error('Die gespeicherte Leistung wurde zwischenzeitlich geändert. Der Entwurf bleibt erhalten.');
   const enabled=fieldEnabled(entry),ids=planIds(entry);
@@ -283,9 +336,8 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   return <div key={p.id} className={'accounting-lv-row lv-'+type+(heading?' heading':'')}>
    <button type="button" aria-expanded={heading?expanded:undefined} onClick={()=>heading?toggleTitle(p):setSelected(selected===p.id?'':p.id)}>
     <Icon className="lv-row-icon" size={16} aria-hidden="true"/>
-    <strong className="lv-row-oz">{p.oz}</strong>
     <span className="lv-row-description">
-     {heading&&<span className="lv-row-kind">{p.rowType}</span>}
+     <strong className="lv-row-oz">{p.oz}</strong>
      <span>{p.text}</span>
     </span>
     {(!heading||p.archived)&&<span className="lv-row-details">
@@ -294,6 +346,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
     </span>}
    </button>
    {selected===p.id&&!heading&&<div className="accounting-detail">
+    {!p.archived&&<button type="button" className="primary" onClick={()=>onRecordPosition?.(p.id)}><Calculator size={16}/> Position abrechnen</button>}
     <strong>Langtext</strong><p>{p.longText||'Kein Langtext vorhanden'}</p><p>Vertragssumme Position: {fmt(p.contractQty*p.unitPrice)} € netto</p>
    </div>}
   </div>;
@@ -302,7 +355,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  </>:<><div className="accounting-heading"><div><h2><ClipboardList size={22}/> Abrechnungsvorbereitung</h2><p>Fortlaufender Abrechnungszettel als Zuarbeit für iTWO – keine Abschlagsrechnung.</p></div></div>
  <div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>Abrechnungszettel</h3><p>Zeitraum auswählen, Leistungen erfassen und zur Abrechnung übergeben.</p></div><button className="primary" onClick={()=>setShowNewSheet(v=>!v)}><Plus size={16}/> Neuer Zettel</button></div>
  <div className="accounting-sheet-select"><label>Aktiver Abrechnungszettel<select value={currentSheet?.id||''} onChange={e=>setSheetId(e.target.value)}><option value="">Abrechnungszettel auswählen</option>{sheets.map(s=><option key={s.id} value={s.id}>{s.name} ({dateDE(s.from)}–{dateDE(s.to)})</option>)}</select></label><span>{sheets.length} Zettel im Projekt</span></div>
- {showNewSheet&&<div className="accounting-new-sheet"><label>Bezeichnung<input placeholder="z. B. Abrechnung November 2026" value={sheetName} onChange={e=>setSheetName(e.target.value)}/></label><label>Von<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Bis<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="primary" onClick={async()=>{await createSheet();if(sheetName.trim()&&from<=to)setShowNewSheet(false)}}><Plus size={16}/> Anlegen</button></div>}
+ {showNewSheet&&<div className="accounting-new-sheet"><label>Bezeichnung<input placeholder="z. B. Abrechnung November 2026" value={sheetName} onChange={e=>setSheetName(e.target.value)}/></label><label>Von<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Bis<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="primary" disabled={choosingTarget} onClick={()=>void createSheet()}><Plus size={16}/> Anlegen</button></div>}
  </div>
  {currentSheet&&<><div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>{currentSheet.name}</h3><p>{dateDE(currentSheet.from)} – {dateDE(currentSheet.to)} · {sheetEntries.length} Leistungen · {currentSheet.status}</p></div><div className="accounting-sheet-controls"><button onClick={()=>setSheetEditor({...currentSheet})}><Pencil size={16}/> Zettel bearbeiten</button><button className="danger" onClick={()=>void deleteSheet()}><Trash2 size={16}/> Löschen</button></div></div><div className="accounting-actions"><button className="primary" onClick={()=>newEntry(currentSheet)}><Plus size={16}/> Leistung ergänzen</button><button onClick={()=>setExportReview('pdf')} disabled={busy}><Download size={16}/> PDF-Zuarbeit</button><button onClick={()=>setExportReview('zip')} disabled={busy}><Download size={16}/> ZIP-Export</button><button onClick={exportJSON}><Download size={16}/> Datenexport</button><label>Status <select aria-label="Status Abrechnungszettel" value={currentSheet.status} onChange={e=>void setSheetStatus(e.target.value as AccountingSheet['status'])}><option value="Entwurf">In Bearbeitung</option><option value="Übergeben">An Abrechner übergeben</option><option value="Abgeschlossen">Abgeschlossen</option></select></label></div></div>
   <table className="billing-table"><thead><tr><th>HLV/NT-Pos.</th><th>Bauteil / Erläuterung</th><th>Zuwachsmenge / Grundlage</th><th>Plan / Anlage</th><th></th></tr></thead><tbody>{sheetEntries.map(e=>{const p=position(e.positionId);return <tr key={e.id}><td>{p?.oz||'Entfernte Position'}</td><td>{scopeNames(e)}<div>{e.description}</div></td><td>{(e.quantityText?quantityLabel(e):'')||({plan:'Gemäß Plan',document:'Gemäß Nachweis',formula:'Gemäß Ansatz',open:'Noch zu ermitteln',measured:'Gemessen'}[e.basis])}</td><td>{planNames(e)} · {e.documentIds.length} Dokument(e), {e.photoIds.length} Foto(s)<div>{e.note}</div></td><td><button onClick={()=>openSavedEntry(e)}>Bearbeiten</button><button title="Leistung duplizieren" onClick={()=>openTransfer(e,'copy')}><Copy size={15}/> Duplizieren</button><button title="Leistung verschieben" onClick={()=>openTransfer(e,'move')}><ArrowRightLeft size={15}/> Verschieben</button><button title="Eintrag löschen" onClick={async()=>{if((await confirmDialog('Eintrag löschen?'))){await db.accountingEntries.delete(e.id);await refresh()}}}><Trash2 size={15}/></button></td></tr>})}</tbody></table>{!sheetEntries.length&&<p>Noch keine Leistungen erfasst. Du kannst im Laufe des Abrechnungszeitraums jederzeit Positionen ergänzen.</p>}
@@ -331,10 +384,29 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
    }}>{reviewRows.some(row=>row.problems.length)?'Mit Hinweisen exportieren':exportReview==='zip'?'ZIP exportieren':'PDF herunterladen'}</button>
   </div>
  </div></div>}
- {editing&&<div className="modalback" onClick={()=>void closeEditor()}><div className="modal accounting-editor" role="dialog" aria-modal="true" aria-label="Leistung zur Abrechnung melden" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>Leistung zur Abrechnung melden</h2><button className="modal-close-x" title="Schließen" aria-label="Schließen" onClick={()=>void closeEditor()}><X size={20}/></button></div><div className="accounting-editor-grid" ref={node=>{if(node)node.inert=saving}}>
- <label className="wide">Abrechnungszettel<select aria-label="Abrechnungszettel" value={editing.sheetId} disabled={entries.some(entry=>entry.id===editing.id)} onChange={event=>setEditing({...editing,sheetId:event.target.value})}>
+ {lvTarget&&<div className="modalback"><div className="modal small" role="dialog" aria-modal="true" aria-labelledby="lv-target-title">
+  <div className="modal-head"><h2 id="lv-target-title">{lvTarget.duplicates?'Position bereits erfasst':'Abrechnungszettel wählen'}</h2></div>
+  <p>{position(lvTarget.positionId)?.oz} – {position(lvTarget.positionId)?.text}</p>
+  {lvTarget.duplicates?<><p>Diese Position ist auf „{sheets.find(sheet=>sheet.id===lvTarget.sheetId)?.name}“ bereits vorhanden. Möchtest du eine vorhandene Leistung weiterbearbeiten oder eine neue Leistung zur selben Position anlegen?</p>
+   <div className="lv-existing-entries">{lvTarget.duplicates.map((entry,index)=><button type="button" key={entry.id} disabled={choosingTarget} onClick={()=>void proceedFromLV(entry)}>
+    <Pencil size={16}/><span><strong>Leistung {index+1} weiterbearbeiten</strong><br/>{[dateDE(entry.date),quantityLabel(entry),scopeNames(entry),entry.description].filter(Boolean).join(' · ')}</span>
+   </button>)}</div>
+   <div className="modal-actions"><button type="button" disabled={choosingTarget} onClick={()=>setLvTarget({...lvTarget,duplicates:undefined})}>Zurück</button><button type="button" className="primary" disabled={choosingTarget} onClick={()=>void proceedFromLV('new')}>Neue Leistung anlegen</button></div>
+  </>:<form onSubmit={event=>{event.preventDefault();void proceedFromLV()}}>
+   <label>Abrechnungszettel<select autoFocus value={lvTarget.sheetId} disabled={choosingTarget} onChange={event=>setLvTarget({...lvTarget,sheetId:event.target.value})}>
+    {sheets.filter(sheet=>sheet.status!=='Abgeschlossen').map(sheet=><option key={sheet.id} value={sheet.id}>{sheet.name} ({dateDE(sheet.from)}–{dateDE(sheet.to)})</option>)}
+    <option value="">Neuen Abrechnungszettel erstellen</option>
+   </select></label>
+   {!lvTarget.sheetId&&<><label>Bezeichnung<input required value={sheetName} onChange={event=>setSheetName(event.target.value)}/></label>
+    <label>Von<input type="date" required value={from} onChange={event=>setFrom(event.target.value)}/></label>
+    <label>Bis<input type="date" required value={to} onChange={event=>setTo(event.target.value)}/></label></>}
+   <div className="modal-actions"><button type="button" disabled={choosingTarget} onClick={()=>setLvTarget(null)}>Abbrechen</button><button className="primary" disabled={choosingTarget}>{lvTarget.sheetId?'Weiter':'Zettel erstellen'}</button></div>
+  </form>}
+ </div></div>}
+ {editing&&<div className="modalback" onClick={()=>void discardDraft()}><div className="modal accounting-editor" role="dialog" aria-modal="true" aria-label="Leistung zur Abrechnung melden" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>Leistung zur Abrechnung melden</h2><button className="modal-close-x" title="Schließen" aria-label="Schließen" onClick={()=>void discardDraft()}><X size={20}/></button></div><div className="accounting-editor-grid" ref={node=>{if(node)node.inert=saving}}>
+ <label className="wide">Abrechnungszettel<select aria-label="Abrechnungszettel" value={editing.sheetId} disabled={lockedPosition||entries.some(entry=>entry.id===editing.id)} onChange={event=>setEditing({...editing,sheetId:event.target.value})}>
  {sheets.filter(sheet=>sheet.status!=='Abgeschlossen'||sheet.id===editing.sheetId).map(sheet=><option key={sheet.id} value={sheet.id}>{sheet.name} ({dateDE(sheet.from)}–{dateDE(sheet.to)})</option>)}
- </select></label><div className="wide accounting-picker"><label>LV-Position</label><button type="button" className="lv-select-button" onClick={()=>setLvOpen(true)}>{position(editing.positionId)?`${position(editing.positionId)!.oz} – ${position(editing.positionId)!.text}`:'LV-Position auswählen …'}</button></div><div className="wide accounting-picker"><label>Bauwerke / Bauteile</label><button type="button" className="lv-select-button" onClick={()=>setTreePicker('scope')}>{(editing.buildingIds||[]).length+editing.partIds.length?`${(editing.buildingIds||[]).length} Bauwerke · ${editing.partIds.length} Bauteile`:'Bauwerke / Bauteile auswählen …'}</button><small>{scopeNames(editing)}</small></div><label className="wide">Erläuterung<textarea value={editing.description} onChange={e=>setEditing({...editing,description:e.target.value})}/></label><label>Grundlage<select value={editing.basis} onChange={e=>setEditing({...editing,basis:e.target.value as AccountingEntry['basis']})}><option value="plan">Gemäß Plan</option><option value="measured">Menge ermittelt</option><option value="formula">Überschlägige Berechnung</option><option value="document">Gemäß Nachweis</option><option value="open">Noch zu ermitteln</option></select></label><label>Zuwachsmenge ({position(editing.positionId)?.unit||'Einheit laut LV'})<input placeholder="z. B. 46,76" value={editing.quantityText} onChange={e=>setEditing({...editing,quantityText:e.target.value})}/></label><div className="wide accounting-picker"><label>Pläne</label><button type="button" className="lv-select-button" onClick={()=>setTreePicker('plans')}>{planIds(editing).length?`${planIds(editing).length} Pläne ausgewählt`:'Pläne auswählen …'}</button><small>{planNames(editing)}</small></div><label className="wide">Hinweise / offene Fragen<textarea value={editing.note} onChange={e=>setEditing({...editing,note:e.target.value})}/></label>{(editing.partIds.length||(editing.buildingIds||[]).length)?<EvidencePicker title="Qualitätsnachweise / Lieferscheine" items={docs.filter(d=>matchesScope(d,editing.buildingIds||[],editing.partIds)).map(d=>({id:d.id,name:d.name,detail:d.kind+' '+parts.filter(p=>p.id===d.partId||d.partIds?.includes(p.id)).map(p=>p.name).join(', ')}))} selected={editing.documentIds} onChange={ids=>setEditing({...editing,documentIds:ids})}/>:<p className="wide accounting-picker">Keine Bauwerke oder Bauteile ausgewählt. Bitte zuerst eine Zuordnung wählen, um Qualitätsnachweise anzuzeigen.</p>}{(editing.partIds.length||(editing.buildingIds||[]).length)?<EvidencePicker title="Fotos" items={photos.filter(p=>matchesScope(p,editing.buildingIds||[],editing.partIds)).map(p=>({id:p.id,name:p.name,detail:parts.find(x=>x.id===p.partId)?.name,photo:p}))} selected={editing.photoIds} onChange={ids=>setEditing({...editing,photoIds:ids})}/>:<p className="wide accounting-picker">Bitte zuerst Bauwerke oder Bauteile auswählen, um zugehörige Fotos anzuzeigen.</p>}{missingAttachments(editing).length>0&&<fieldset className="wide accounting-picker"><legend>Nicht verfügbare Anlagen</legend>
+ </select></label><div className="wide accounting-picker"><label>LV-Position</label><button type="button" className="lv-select-button" disabled={lockedPosition} onClick={()=>setLvOpen(true)}>{position(editing.positionId)?`${position(editing.positionId)!.oz} – ${position(editing.positionId)!.text}`:'LV-Position auswählen …'}</button></div><div className="wide accounting-picker"><label>Bauwerke / Bauteile</label><button type="button" className="lv-select-button" onClick={()=>setTreePicker('scope')}>{(editing.buildingIds||[]).length+editing.partIds.length?`${(editing.buildingIds||[]).length} Bauwerke · ${editing.partIds.length} Bauteile`:'Bauwerke / Bauteile auswählen …'}</button><small>{scopeNames(editing)}</small></div><label className="wide">Erläuterung<textarea value={editing.description} onChange={e=>setEditing({...editing,description:e.target.value})}/></label><label>Grundlage<select value={editing.basis} onChange={e=>setEditing({...editing,basis:e.target.value as AccountingEntry['basis']})}><option value="plan">Gemäß Plan</option><option value="measured">Menge ermittelt</option><option value="formula">Überschlägige Berechnung</option><option value="document">Gemäß Nachweis</option><option value="open">Noch zu ermitteln</option></select></label><label>Zuwachsmenge ({position(editing.positionId)?.unit||'Einheit laut LV'})<input placeholder="z. B. 46,76" value={editing.quantityText} onChange={e=>setEditing({...editing,quantityText:e.target.value})}/></label><div className="wide accounting-picker"><label>Pläne</label><button type="button" className="lv-select-button" onClick={()=>setTreePicker('plans')}>{planIds(editing).length?`${planIds(editing).length} Pläne ausgewählt`:'Pläne auswählen …'}</button><small>{planNames(editing)}</small></div><label className="wide">Hinweise / offene Fragen<textarea value={editing.note} onChange={e=>setEditing({...editing,note:e.target.value})}/></label>{(editing.partIds.length||(editing.buildingIds||[]).length)?<EvidencePicker title="Qualitätsnachweise / Lieferscheine" items={docs.filter(d=>matchesScope(d,editing.buildingIds||[],editing.partIds)).map(d=>({id:d.id,name:d.name,detail:d.kind+' '+parts.filter(p=>p.id===d.partId||d.partIds?.includes(p.id)).map(p=>p.name).join(', ')}))} selected={editing.documentIds} onChange={ids=>setEditing({...editing,documentIds:ids})}/>:<p className="wide accounting-picker">Keine Bauwerke oder Bauteile ausgewählt. Bitte zuerst eine Zuordnung wählen, um Qualitätsnachweise anzuzeigen.</p>}{(editing.partIds.length||(editing.buildingIds||[]).length)?<EvidencePicker title="Fotos" items={photos.filter(p=>matchesScope(p,editing.buildingIds||[],editing.partIds)).map(p=>({id:p.id,name:p.name,detail:parts.find(x=>x.id===p.partId)?.name,photo:p}))} selected={editing.photoIds} onChange={ids=>setEditing({...editing,photoIds:ids})}/>:<p className="wide accounting-picker">Bitte zuerst Bauwerke oder Bauteile auswählen, um zugehörige Fotos anzuzeigen.</p>}{missingAttachments(editing).length>0&&<fieldset className="wide accounting-picker"><legend>Nicht verfügbare Anlagen</legend>
  {missingAttachments(editing).map(({id,label,type})=><div key={type+id} className="missing-attachment">
   <span>{label} nicht verfügbar</span><button type="button" onClick={()=>setEditing(old=>{
    if(!old)return old;
@@ -347,8 +419,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  </fieldset>}<div className="wide accounting-picker"><label>Foto hinzufügen – Bauteil<select value={photoPart} onChange={e=>setPhotoPart(e.target.value)}><option value="">Bauteil wählen</option>{parts.filter(p=>editing.partIds.includes(p.id)||(editing.buildingIds||[]).includes(p.buildingId||'')).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><input type="file" accept="image/*" multiple disabled={!parts.some(p=>p.id===photoPart&&(editing.partIds.includes(p.id)||(editing.buildingIds||[]).includes(p.buildingId||'')))} onChange={async e=>{const files=Array.from(e.target.files||[]);const part=parts.find(p=>p.id===photoPart);if(!part||!(editing.partIds.includes(part.id)||(editing.buildingIds||[]).includes(part.buildingId||'')))return;try{const added:Photo[]=files.filter(f=>f.type.startsWith('image/')).map(f=>({id:uid(),projectId,partId:part.id,buildingId:part.buildingId,name:f.name,description:'',categoryId:part.categoryId,captured:today(),created:Date.now(),original:f}));await db.photos.bulkAdd(added);setPhotos(old=>[...old,...added]);setEditing(old=>old?.id===editing.id?{...old,photoIds:[...old.photoIds,...added.map(p=>p.id)]}:old)}catch(err){showError(String(err))}}}/><small>Fotos werden sofort in der Fotodokumentation gespeichert.</small></div><div className="wide accounting-picker"><label className="field-enable-check"><input type="checkbox" checked={fieldEnabled(editing)} onChange={e=>setEditing({...editing,fieldEnabled:e.target.checked})}/> Feldaufmaß erstellen</label>{fieldEnabled(editing)&&<><label>Feldaufmaß – Blatt-Nr.<input readOnly value={editing.fieldSheetNo||nextFieldNo()}/></label><label>LV-Position<input readOnly value={[position(editing.positionId)?.oz,position(editing.positionId)?.text,position(editing.positionId)?.unit].filter(Boolean).join(" · ")}/></label><label>Ausgeführte Leistungen – Maße und Berechnung<textarea rows={6} value={editing.fieldNotes||''} onChange={e=>setEditing({...editing,fieldNotes:e.target.value})}/></label><FieldSketch key={editing.id} expanded={sketchExpanded} onExpandedChange={setSketchExpanded} marks={editing.fieldSketch||[]} onChange={marks=>setEditing(old=>old?.id===editing.id?{...old,fieldSketch:marks}:old)}/><ExportMenu disabled={saving} items={[{label:'Speichern und PDF herunterladen',action:()=>void exportField()}]}/></>}</div></div><div className="modal-actions"><span className="accounting-draft-status" role="status">{
   {empty:'',saving:'Entwurf wird gesichert …',saved:'Entwurf lokal gesichert',error:'Entwurf konnte nicht gesichert werden'}[draft.status]
  }</span>
- {draft.status!=='empty'&&<button type="button" disabled={saving} onClick={()=>void discardDraft()}>Entwurf verwerfen</button>}
- <button type="button" disabled={saving} onClick={()=>void closeEditor()}>{draft.status==='empty'?'Schließen':'Später weiterbearbeiten'}</button><button disabled={saving} className="primary" onClick={()=>void saveEntry()}><Save size={16}/> Speichern</button></div></div></div>}
+ <button type="button" disabled={saving} onClick={()=>void discardDraft()}>Verwerfen</button><button disabled={saving} className="primary" onClick={()=>void saveEntry()}><Save size={16}/> Speichern</button></div></div></div>}
  </>}
   {editing&&lvOpen&&<LVPicker positions={positions} selected={editing.positionId} onClose={()=>setLvOpen(false)} onSelect={id=>{setEditing(old=>old?{...old,positionId:id}:old);setLvOpen(false)}}/>}
  {editing&&treePicker&&<AccountingTreePicker title={treePicker==='scope'?'Bauwerke / Bauteile auswählen':'Pläne auswählen'} nodes={treePicker==='scope'?scopeTree(buildings,parts):planTree(plans)} selected={treePicker==='scope'?[...(editing.buildingIds||[]).map(id=>'building:'+id),...editing.partIds.map(id=>'part:'+id)]:planIds(editing).map(id=>'plan:'+id)} onClose={()=>setTreePicker(null)} onApply={keys=>{if(treePicker==='scope'){updateScope(keys.filter(k=>k.startsWith('building:')).map(k=>k.slice(9)),keys.filter(k=>k.startsWith('part:')).map(k=>k.slice(5)))}else{const ids=keys.map(k=>k.slice(5));setEditing(old=>old?{...old,planIds:ids,planId:ids[0]||''}:old)}setTreePicker(null)}}/>}

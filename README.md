@@ -1,4 +1,12 @@
-# 0.40.9 – Klarere Gliederung im Leistungsverzeichnis
+# 0.40.11 – Abrechnung direkt aus dem LV
+
+Geöffnete LV-Positionen lassen sich einem vorhandenen oder neuen Abrechnungszettel zuweisen. Bei bereits erfassten Leistungen derselben Position stehen die vorhandenen Einträge und eine neue Leistung zur Auswahl. Der Leistungsdialog bietet Speichern und Verwerfen. Die automatische Entwurfssicherung bleibt für Unterbrechungen verfügbar.
+
+## 0.40.10 – Kompaktere LV-Zeilen
+
+Die Bezeichnung steht näher an der Positionsnummer. Die Textlabels „Titel“ und „Untertitel“ entfallen. Hintergrund, Schrift und Einrückung zeigen weiterhin die Gliederung.
+
+## 0.40.9 – Klarere Gliederung im Leistungsverzeichnis
 
 Titel sind mit einem blauen Rand, kräftigerem Hintergrund und dem Label „Titel“ hervorgehoben. Untertitel haben einen helleren Blauton, eine eigene Einrückung und das Label „Untertitel“. Positionen bleiben neutral und haben ein Dateisymbol sowie eine weitere Einrückung. Das Layout ist für helle und dunkle Darstellung sowie schmale Bildschirme ausgelegt.
 
@@ -176,7 +184,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.40.9 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.40.11 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
