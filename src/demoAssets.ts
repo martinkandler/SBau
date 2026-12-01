@@ -33,12 +33,14 @@ export const demoPlans: DemoPlan[] = [
   {file: '13_Entwaesserung_Schachtdetail.pdf', name: 'Kontrollschacht SCH01 – Prinzipschnitt', number: 'D02', revision: '01', level: 'detail', building: 3, part: 15},
 ];
 
+export const DEMO_COVER_FILE = '05_Ueberbau_Lindenstrasse.jpg';
+
 export const demoPhotos = [
   {file: '01_Fundament_F01_Bewehrung_Uebersicht.jpg', part: 6, date: '2026-09-14', location: 'Baugrube West', caption: 'Bewehrungskorb und Randschalung des Fundaments F01 vor der Betonage.'},
   {file: '02_Fundament_F01_Bewehrung_Detail.jpg', part: 6, date: '2026-09-14', location: 'Baugrube West', caption: 'Detail der Fundamentbewehrung mit Anschlussstäben der aufgehenden Wand.'},
   {file: '03_Fundament_F01_Betonage.jpg', part: 6, date: '2026-09-15', location: 'Baugrube West', caption: 'Einbau des Frischbetons für das Fundament F01.'},
   {file: '04_Widerlager_W01_Schalung.jpg', part: 5, date: '2026-10-01', location: 'Widerlager West', caption: 'Wandschalung mit Abstützung über dem bereits hergestellten Fundament.'},
-  {file: '05_Ueberbau_Lindenstrasse.jpg', part: 0, date: '2026-10-26', location: 'Lindenstraße', caption: 'Blick von der gesperrten Lindenstraße auf den weitgehend fertiggestellten Überbau.'},
+  {file: DEMO_COVER_FILE, part: 0, date: '2026-10-26', location: 'Lindenstraße', caption: 'Blick von der gesperrten Lindenstraße auf den weitgehend fertiggestellten Überbau.'},
   {file: '06_Entwaesserung_DN01.jpg', part: 13, date: '2026-11-04', location: 'Lindenstraße, Nordseite', caption: 'Entwässerungsleitung DN 200 in der Rohrbettung vor der Verfüllung.'},
 ];
 
@@ -50,20 +52,22 @@ export const demoDocuments = [
 
 export const demoRevision = '01_Bauwerksuebersicht_Vorabzug.pdf';
 
+export async function loadDemoAsset(name: string) {
+  const url = files['./demo-assets/' + name];
+  if (!url) throw new Error('Musterdatei fehlt im Paket: ' + name);
+  const response = await fetch(url);
+  const mime = name.endsWith('.pdf') ? PDF : 'image/jpeg';
+  const blob = await response.blob();
+  if (!response.ok || blob.type !== mime || !blob.size) {
+    throw new Error('Musterdatei konnte nicht geladen werden: ' + name);
+  }
+  return blob;
+}
+
 export async function loadDemoAssets() {
   const names = [...demoPlans, ...demoPhotos, ...demoDocuments].map(asset => asset.file);
   names.push(demoRevision);
-  const entries = await Promise.all(names.map(async name => {
-    const url = files['./demo-assets/' + name];
-    if (!url) throw new Error('Musterdatei fehlt im Paket: ' + name);
-    const response = await fetch(url);
-    const mime = name.endsWith('.pdf') ? PDF : 'image/jpeg';
-    const blob = await response.blob();
-    if (!response.ok || blob.type !== mime || !blob.size) {
-      throw new Error('Musterdatei konnte nicht geladen werden: ' + name);
-    }
-    return [name, blob] as const;
-  }));
+  const entries = await Promise.all(names.map(async name => [name, await loadDemoAsset(name)] as const));
   const blobs = new Map(entries);
   return (name: string) => blobs.get(name)!;
 }

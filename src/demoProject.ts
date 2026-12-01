@@ -1,5 +1,5 @@
 import {db,defaults,projectDataTables,type Project,type Building,type Part,type Plan,type Photo,type ConstructionDocument,type LVPosition,type Measurement,type BillingSnapshot,type PlanArea,type AsBuiltChange,type PlanRevision,type AccountingSheet,type AccountingEntry,type LVImportRecord} from './db';
-import {demoPlans, demoPhotos, demoDocuments, demoRevision, loadDemoAssets, PDF} from './demoAssets';
+import {demoPlans, demoPhotos, demoDocuments, demoRevision, DEMO_COVER_FILE, loadDemoAsset, loadDemoAssets, PDF} from './demoAssets';
 export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0404';
 const demo=(id:string)=>`${DEMO_ID}-${id}`;
 const buildingDefs=[['BR01','Eisenbahnbrücke – Überbau'],['WL01','Widerlager West'],['WO01','Widerlager Ost'],['ENT01','Straßenentwässerung']];
@@ -51,12 +51,21 @@ function demoAccounting(lvPositions:LVPosition[], parts:Part[], now:number) {
 export async function ensureDemoProject(reset=false){
  if(!reset){
   const existing=await db.projects.get(DEMO_ID);
-  if(existing&&!existing.deleted)return DEMO_ID;
+  if(existing&&!existing.deleted){
+   // Older demo projects lack the field. Removing a cover in the editor saves it as undefined.
+   if(!('coverImage' in existing)){
+    const coverImage=await loadDemoAsset(DEMO_COVER_FILE);
+    await db.projects.where('id').equals(DEMO_ID)
+     .filter(project=>!project.deleted&&!('coverImage' in project))
+     .modify({coverImage});
+   }
+   return DEMO_ID;
+  }
  }
  const asset = await loadDemoAssets();
  const now = Date.now();
  const project:Project={
-  coverImage:asset(demoPhotos[4].file),
+  coverImage:asset(DEMO_COVER_FILE),
   id:DEMO_ID, name:'DEMO · EÜ Lindenstraße – Neustadt', costCenter:'DEMO-0404', contract:'MUSTER-2026-0404',
   client:'Fiktive Stadt Neustadt', contractor:'Musterbau Ingenieurbau GmbH (fiktiv)',
   description:'Fiktiver Ersatzneubau einer Eisenbahnüberführung über die Lindenstraße mit Musterplänen, KI-generierter Fotodokumentation und Abrechnungsnachweisen.',

@@ -1,7 +1,5 @@
-# 0.40.15 – Einheitliche Arbeitsbereiche
+# 0.40.17 – Titelbild des Musterprojekts
 
-- Arbeitsbereiche, Filter und Dialoge nutzen abgestimmte Ränder, Feldhöhen und Abstände im Hell- und Dunkelmodus.
-- Die Projektnavigation passt auch im schmalen Tabletformat. Dokumentationsaktionen und Kategorien passen sich an kleine Bildschirme an.
-- Projekteinstellungen sind in Karten gegliedert. In der Gesamtdokumentation stehen Exportumfang und PDF-Aktion zusammen.
-- Breite Abrechnungs- und Nachweistabellen lassen sich in ihrer eigenen Fläche horizontal scrollen.
+- „05_Ueberbau_Lindenstrasse.jpg“ ist als Standard-Titelbild für „EÜ Lindenstraße – Neustadt“ hinterlegt.
+- Ältere Musterprojekte, die vor Einführung des Titelfelds angelegt wurden, erhalten das Bild beim Öffnen.
 

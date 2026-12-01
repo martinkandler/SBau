@@ -1,4 +1,14 @@
-# 0.40.15 – Einheitliche Arbeitsbereiche
+# 0.40.17 – Titelbild des Musterprojekts
+
+- „05_Ueberbau_Lindenstrasse.jpg“ ist als Standard-Titelbild für „EÜ Lindenstraße – Neustadt“ hinterlegt.
+- Ältere Musterprojekte, die vor Einführung des Titelfelds angelegt wurden, erhalten das Bild beim Öffnen.
+
+## 0.40.16 – Titelbild im Hellmodus
+
+- Das Projekt-Dashboard zeigt Titelbilder im Hellmodus mit hellem Verlauf, dunklen Projektdaten und kontrastreichen Schaltflächen.
+- Auf schmalen Bildschirmen bleibt das Foto unter den Projektinformationen sichtbar. Die automatische Darstellung übernimmt das Systemfarbschema.
+
+## 0.40.15 – Einheitliche Arbeitsbereiche
 
 - Arbeitsbereiche, Filter und Dialoge nutzen abgestimmte Ränder, Feldhöhen und Abstände im Hell- und Dunkelmodus.
 - Die Projektnavigation passt auch im schmalen Tabletformat. Dokumentationsaktionen und Kategorien passen sich an kleine Bildschirme an.
@@ -208,7 +218,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.40.15 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.40.17 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
