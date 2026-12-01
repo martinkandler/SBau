@@ -29,3 +29,13 @@ export async function prepareCover(file:File){
   'image/jpeg',.88,
  ));
 }
+
+export type CoverView={x:number;y:number;zoom:number};
+export const defaultCoverView:CoverView={x:70,y:50,zoom:100};
+
+export function isCoverView(value:unknown):value is CoverView{
+ if(!value||typeof value!=='object')return false;
+ const {x,y,zoom}=value as Partial<CoverView>;
+ return typeof x==='number'&&x>=0&&x<=100&&typeof y==='number'&&y>=0&&y<=100&&
+  typeof zoom==='number'&&zoom>=0&&zoom<=250;
+}

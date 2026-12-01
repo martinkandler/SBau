@@ -1,4 +1,17 @@
-# 0.40.17 – Titelbild des Musterprojekts
+# 0.40.19 – Rückfrage beim Schließen von Eingaben
+
+- Eingabedialoge fragen vor dem Schließen über X, Abbrechen, Verwerfen, Escape oder Klick auf den Hintergrund nach.
+- „Weiter bearbeiten“ behält die Eingaben im geöffneten Dialog. „Verwerfen“ schließt den betroffenen Dialog. Bei verschachtelten Fenstern betrifft dies nur die oberste Eingabe.
+- Das erfolgreiche Speichern und Übernehmen schließt den zugehörigen Dialog direkt.
+
+## 0.40.18 – Titelbild-Ausschnitt und Abrechnungsbeträge
+
+- Der Ausschnitt eines Titelbilds lässt sich verschieben, vergrößern und bis zum ganzen Bild verkleinern. Die Einstellung ist Teil der Projektsicherung.
+- Das Dashboard zeigt Titelbilder in einer höheren Kachel mit einem Verlauf zum Kartenhintergrund. Das Bild belegt auf breiten Bildschirmen nur den rechten Teil.
+- Die Abrechnung zeigt Nettobeträge pro Leistung und die Summe je Abrechnungszettel. Die Eingabe prüft die Zuwachsmenge und zeigt die LV-Menge daneben an.
+- Das Dashboard zeigt die Summe des zuletzt bearbeiteten Zettels, die Gesamtsumme und die letzten sechs Monate nach Enddatum der Zettel. Automatisch gesicherte Leistungsentwürfe sind bei Bedarf in der Abrechnung erreichbar.
+
+## 0.40.17 – Titelbild des Musterprojekts
 
 - „05_Ueberbau_Lindenstrasse.jpg“ ist als Standard-Titelbild für „EÜ Lindenstraße – Neustadt“ hinterlegt.
 - Ältere Musterprojekte, die vor Einführung des Titelfelds angelegt wurden, erhalten das Bild beim Öffnen.

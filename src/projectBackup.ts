@@ -1,4 +1,5 @@
 import type {Table} from 'dexie';
+import {isCoverView} from './projectCover';
 import {db,projectDataTables as tables,type Project} from './db';
 
 const FORMAT='sbau.akte-0.40.5';
@@ -80,13 +81,14 @@ export async function readProjectBackup(file:File){
    typeof data.project.name!=='string'||!Array.isArray(data.plans))throw Error('Ungültiges Sicherungsformat.');
  const legacy=legacyFormats.has(data.format);
  if(!legacy&&data.format!==FORMAT)throw Error('Sicherungsversion wird nicht unterstützt.');
- const {coverImage,...projectData}=data.project;
+ const {coverImage,coverView,...projectData}=data.project;
  const project=projectData as Project;
  if(coverImage!==undefined){
   if(!isRecord(coverImage)||typeof coverImage.type!=='string'||!/^image\/(jpeg|png|webp)$/.test(coverImage.type)||typeof coverImage.base64!=='string'){
    throw Error('Ungültiges Projekt-Titelbild in der Sicherung.');
   }
   project.coverImage=decodeBlob(coverImage.base64,coverImage.type);
+  if(isCoverView(coverView))project.coverView=coverView;
  }
  const selected:readonly TableName[]=legacy?legacyTables:tables;
  const collections=selected.map(name=>{

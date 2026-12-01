@@ -1,8 +1,10 @@
+import CoverPicture from './CoverPicture';
+import {entryAmount,formatAmount} from './accountingAmounts';
 import {useCoverUrl} from './projectCover';
 import {lvKind} from './lvKind';
 import {useEffect,useMemo,useState,type ReactElement} from 'react';
 import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map as MapIcon,Pencil} from 'lucide-react';
-import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingDraft,type AccountingSheet} from './db';
+import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingSheet} from './db';
 import {evidence,detectEvidence} from './evidence';
 
 type Props={
@@ -14,9 +16,8 @@ type Props={
   documents:ConstructionDocument[];
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
-  onResumeDraft:(id:string)=>void;
 };
-type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[];drafts:AccountingDraft[]};
+type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[]};
 type Attention={key:string;text:string;count?:number;area:string;tone:'todo'|'warn'};
 
 const money=(v:number)=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -27,7 +28,7 @@ const plural=(n:number,one:string,many:string)=>n===1?one:many;
 const GAP_AREA:Record<string,string>={photos:'Fotodokumentation',asbuilt:'Bestandsplanung'};
 
 /** Projekt-Dashboard: Überblick über Stand, offene Punkte, Abrechnung und letzte Änderungen. */
-export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit,onResumeDraft}:Props){
+export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit}:Props){
   const coverUrl=useCoverUrl(project.coverImage);
   const [extra,setExtra]=useState<Extra|null>(null);
 
@@ -37,9 +38,8 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       db.asBuilt.where('projectId').equals(project.id).toArray(),
       db.lvPositions.where('projectId').equals(project.id).toArray(),
       db.accountingEntries.where('projectId').equals(project.id).toArray(),
-      db.accountingSheets.where('projectId').equals(project.id).toArray(),
-      db.accountingDrafts.where('projectId').equals(project.id).toArray()
-    ]).then(([changes,positions,entries,sheets,drafts])=>{if(alive)setExtra({changes,positions,entries,sheets,drafts})});
+      db.accountingSheets.where('projectId').equals(project.id).toArray()
+    ]).then(([changes,positions,entries,sheets])=>{if(alive)setExtra({changes,positions,entries,sheets})});
     return()=>{alive=false};
   },[project.id]);
 
@@ -72,12 +72,37 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
   const billing=useMemo(()=>{
     if(!extra)return null;
     const positions=extra.positions.filter(p=>!p.archived&&!isHeading(p));
-    const lastEdit=new Map(extra.sheets.map(sheet=>[sheet.id,sheet.updated]));
-    for(const entry of extra.entries)lastEdit.set(entry.sheetId,Math.max(lastEdit.get(entry.sheetId)||0,entry.updated));
-    const latest=extra.sheets.slice().sort((a,b)=>lastEdit.get(b.id)!-lastEdit.get(a.id)!)[0];
+    const byPosition=new Map(extra.positions.map(position=>[position.id,position]));
+    const summaries=new Map(extra.sheets.map(sheet=>[sheet.id,{amount:0,updated:sheet.updated}]));
+    let missingAmounts=0;
+    for(const entry of extra.entries){
+      const summary=summaries.get(entry.sheetId);
+      if(!summary)continue;
+      summary.updated=Math.max(summary.updated,entry.updated);
+      const cents=entryAmount(entry,byPosition.get(entry.positionId));
+      if(cents===undefined)missingAmounts++;
+      else summary.amount+=cents;
+    }
+    const latest=extra.sheets.reduce<AccountingSheet|undefined>((current,sheet)=>
+      !current||summaries.get(sheet.id)!.updated>summaries.get(current.id)!.updated?sheet:current,undefined);
+    const now=new Date();
+    const monthFormat=new Intl.DateTimeFormat('de-DE',{month:'short',year:'2-digit'});
+    const months=Array.from({length:6},(_,index)=>{
+      const date=new Date(now.getFullYear(),now.getMonth()+index-5,1);
+      const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+      return {key,label:monthFormat.format(date),amount:0};
+    });
+    let totalAmount=0;
+    for(const sheet of extra.sheets){
+      const amount=summaries.get(sheet.id)!.amount;
+      totalAmount+=amount;
+      const month=months.find(item=>item.key===sheet.to.slice(0,7));
+      if(month)month.amount+=amount;
+    }
     return {
       contract:positions.filter(p=>lvKind(p.kind)==='Vertrag').reduce((sum,p)=>sum+(p.contractQty*p.unitPrice||0),0),
-      count:positions.length, latest, sheetCount:extra.sheets.length, entryCount:extra.entries.length,
+      count:positions.length, latest, latestAmount:latest?summaries.get(latest.id)!.amount:0,
+      totalAmount,months,missingAmounts,maxMonth:Math.max(1,...months.map(month=>Math.abs(month.amount))),sheetCount:extra.sheets.length, entryCount:extra.entries.length,
       fieldCount:extra.entries.filter(e=>e.fieldEnabled??Boolean(e.fieldSheetNo)).length,
     };
   },[extra]);
@@ -107,7 +132,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
 
   return <div className="dash" aria-label="Projekt-Dashboard">
     <div className={'dash-head'+(coverUrl?' has-cover':'')}>
-      {coverUrl&&<img className="dash-cover" src={coverUrl} alt=""/>}
+      {coverUrl&&<CoverPicture className="dash-cover" url={coverUrl} view={project.coverView}/>}
       <div className="dash-title">
         <div className="eyebrow">PROJEKT-DASHBOARD</div>
         <h1>{project.name}</h1>
@@ -143,14 +168,22 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
 
       <section className="dash-card" aria-labelledby="dash-h-bill">
         <h2 id="dash-h-bill">Abrechnungsvorbereitung</h2>
-        {billing?<dl className="dash-facts">
+        {billing?<><dl className="dash-billing-totals">
+          <div><dt>Zuletzt bearbeiteter Zettel</dt>
+            <dd>{billing.latest?formatAmount(billing.latestAmount):'–'}</dd>
+            {billing.latest&&<dd className="dash-billing-note">{billing.latest.name} · {billing.latest.status}</dd>}
+          </div>
+          <div><dt>Alle Abrechnungszettel (netto)</dt><dd>{formatAmount(billing.totalAmount)}</dd></div>
+        </dl>
+        {billing.missingAmounts>0&&<p className="dash-billing-note">{billing.missingAmounts} {billing.missingAmounts===1?'Leistung ohne berechenbaren Betrag':'Leistungen ohne berechenbaren Betrag'}</p>}
+        <dl className="dash-facts">
           <div><dt>LV-Positionen</dt><dd>{billing.count}</dd></div>
           <div><dt>Vertragssumme netto</dt><dd>{money(billing.contract)} €</dd></div>
           <div><dt>Abrechnungszettel</dt><dd>{billing.sheetCount}</dd></div>
           <div><dt>Erfasste Leistungen</dt><dd>{billing.entryCount}</dd></div>
           <div><dt>Feldaufmaße</dt><dd>{billing.fieldCount}</dd></div>
-          {billing.latest&&<div><dt>Zuletzt bearbeiteter Zettel</dt><dd>{billing.latest.name} · {billing.latest.status}</dd></div>}
-        </dl>:<p className="dash-empty">Wird geladen …</p>}
+          
+        </dl></>:<p className="dash-empty">Wird geladen …</p>}
         <button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><FileText size={16}/> Zum Leistungsverzeichnis</button>
         <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
       </section>
@@ -165,19 +198,14 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
           </button></li>)}
         </ul>:<p className="dash-empty">Noch keine Fotos oder Dokumente.</p>}
       </section>
-      <section className="dash-card" aria-labelledby="dash-h-drafts">
-        <h2 id="dash-h-drafts">Offene Leistungsentwürfe</h2>
-        {extra?.drafts.length?<ul className="dash-list">{extra.drafts.slice().sort((a,b)=>b.updated-a.updated).map(draft=>{
-          const entry=draft.entry;
-          const position=extra.positions.find(item=>item.id===entry.positionId);
-          const partNames=parts.filter(part=>entry.partIds.includes(part.id)).map(part=>part.name);
-          const sheet=extra.sheets.find(item=>item.id===entry.sheetId);
-          return <li key={draft.id} className="dash-draft">
-            <div><strong>{position?[position.oz,position.text].join(' · '):'Leistung ohne LV-Position'}</strong>
-            <small>{[partNames.join(', '),sheet?.name,[entry.quantityText,position?.unit].filter(Boolean).join(' '),day(draft.updated)].filter(Boolean).join(' · ')}</small></div>
-            <button type="button" onClick={()=>onResumeDraft(draft.id)}>Weiterbearbeiten</button>
-          </li>;
-        })}</ul>:<p className="dash-empty dash-draft-empty">{extra?'Keine offenen Leistungsentwürfe.':'Wird geladen …'}</p>}
+      <section className="dash-card" aria-labelledby="dash-h-months">
+        <h2 id="dash-h-months">Abrechnungsbeträge nach Monat</h2>
+        <p className="dash-billing-note">Netto nach Enddatum des Abrechnungszettels · alle Zettelstatus</p>
+        {billing?<ul className="dash-months">{billing.months.map(month=><li key={month.key}>
+          <span>{month.label}</span>
+          <span className="dash-bar" aria-hidden="true"><span style={{width:100*Math.abs(month.amount)/billing.maxMonth+'%'}}/></span>
+          <strong>{formatAmount(month.amount)}</strong>
+        </li>)}</ul>:<p className="dash-empty">Wird geladen …</p>}
       </section>
 
       <section className="dash-card" aria-labelledby="dash-h-att">

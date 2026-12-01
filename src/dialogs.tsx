@@ -13,6 +13,8 @@ import {AlertTriangle,Info,X} from 'lucide-react';
  */
 
 export type ConfirmOptions={confirmLabel?:string;cancelLabel?:string;danger?:boolean};
+export const discardMessage='Eingabe wirklich verwerfen? Ungespeicherte Eingaben und Änderungen gehen verloren.';
+export const discardOptions:ConfirmOptions={confirmLabel:'Verwerfen',cancelLabel:'Weiter bearbeiten',danger:true};
 export type ToastKind='success'|'error'|'info';
 
 type ConfirmRequest={id:number;message:string;options:ConfirmOptions;resolve:(value:boolean)=>void;acknowledge?:boolean;input?:{label:string;initial:string;resolve:(value:string|null)=>void}};
@@ -54,7 +56,16 @@ function defaultLabel(message:string){
 }
 
 function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:boolean)=>void}){
-  const {id,message,options}=request;
+  const [confirmDiscard,setConfirmDiscard]=useState(false);
+  const {id}=request;
+  const message=confirmDiscard?discardMessage:request.message;
+  const options=confirmDiscard?discardOptions:request.options;
+  const showingInput=!!request.input&&!confirmDiscard;
+  const dismiss=()=>{
+    if(showingInput){setConfirmDiscard(true);return}
+    if(confirmDiscard){setConfirmDiscard(false);return}
+    onClose(false);
+  };
   const danger=options.danger??destructive.test(message);
   const confirmLabel=options.confirmLabel??defaultLabel(message);
   // „Frage? Zusatzhinweis.“ -> Frage als Überschrift, Hinweis als Absatz
@@ -66,15 +77,18 @@ function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:bo
   const closeButton=useRef<HTMLButtonElement>(null);
   const cancelRef=useRef<HTMLButtonElement>(null);
   const okRef=useRef<HTMLButtonElement>(null);
-  const closeRef=useRef(onClose);
-  closeRef.current=onClose;
+  const closeRef=useRef(dismiss);
+  closeRef.current=dismiss;
 
   useEffect(()=>{
     const previous=document.activeElement as HTMLElement|null;
+    return()=>previous?.focus();
+  },[]);
+  useEffect(()=>{
     // Bei Löschvorgängen liegt der Fokus auf „Abbrechen“, damit Enter nichts Unwiderrufliches auslöst.
-    (request.input?inputRef:danger&&!request.acknowledge?cancelRef:okRef).current?.focus();
+    (showingInput?inputRef:danger&&!request.acknowledge?cancelRef:okRef).current?.focus();
     const onKey=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRef.current(false);return}
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRef.current();return}
       if(e.key!=='Tab')return;
       const controls=[closeButton.current,inputRef.current,cancelRef.current,okRef.current].filter(
         (control):control is HTMLButtonElement|HTMLInputElement=>!!control&&!control.disabled,
@@ -86,22 +100,22 @@ function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:bo
       else if(!controls.includes(current)){e.preventDefault();first?.focus()}
     };
     document.addEventListener('keydown',onKey,true);
-    return()=>{document.removeEventListener('keydown',onKey,true);previous?.focus?.()};
-  },[danger]);
+    return()=>document.removeEventListener('keydown',onKey,true);
+  },[danger,showingInput]);
 
-  return <div className="dlg-back" onClick={e=>{if(e.target===e.currentTarget)onClose(false)}}>
-    <form onSubmit={e=>{e.preventDefault();if(request.input){if(input.trim()){request.input.resolve(input.trim());onClose(true)}}else onClose(true)}} className={'dlg'+(danger?' dlg--danger':'')} role="alertdialog" aria-modal="true" aria-labelledby={'dlg-title-'+id} aria-describedby={detail?'dlg-detail-'+id:undefined}>
-      <button type="button" ref={closeButton} className="modal-close-x dlg-close" aria-label="Schließen" onClick={()=>onClose(false)}><X size={20}/></button><div className="dlg-head">
+  return <div className="dlg-back" onClick={e=>{if(e.target===e.currentTarget)dismiss()}}>
+    <form onSubmit={e=>{e.preventDefault();if(confirmDiscard){onClose(false);return}if(request.input){if(input.trim()){request.input.resolve(input.trim());onClose(true)}}else onClose(true)}} className={'dlg'+(danger?' dlg--danger':'')} role="alertdialog" aria-modal="true" aria-labelledby={'dlg-title-'+id} aria-describedby={detail?'dlg-detail-'+id:undefined}>
+      <button type="button" ref={closeButton} className="modal-close-x dlg-close" aria-label="Schließen" onClick={dismiss}><X size={20}/></button><div className="dlg-head">
         <span className="dlg-icon" aria-hidden="true">{danger?<AlertTriangle size={22}/>:<Info size={22}/>}</span>
         <div className="dlg-text">
           <h2 id={'dlg-title-'+id}>{heading}</h2>
           {detail&&<p id={'dlg-detail-'+id} className="dlg-detail">{detail}</p>}
         </div>
       </div>
-      {request.input&&<label className="dlg-input">{request.input.label}<input ref={inputRef} required value={input} onChange={event=>setInput(event.target.value)}/></label>}
+      {showingInput&&request.input&&<label className="dlg-input">{request.input.label}<input ref={inputRef} required value={input} onChange={event=>setInput(event.target.value)}/></label>}
       <div className="dlg-actions">
-        {!request.acknowledge&&<button type="button" ref={cancelRef} onClick={()=>onClose(false)}>{options.cancelLabel??'Abbrechen'}</button>}
-        <button type="submit" ref={okRef} className={'dlg-confirm'+(danger?' is-danger':'')} disabled={!!request.input&&!input.trim()}>{confirmLabel}</button>
+        {!request.acknowledge&&<button type="button" ref={cancelRef} onClick={dismiss}>{options.cancelLabel??'Abbrechen'}</button>}
+        <button type="submit" ref={okRef} className={'dlg-confirm'+(danger?' is-danger':'')} disabled={showingInput&&!input.trim()}>{confirmLabel}</button>
       </div>
     </form>
   </div>;

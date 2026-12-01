@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {showError} from './dialogs';
-import {prepareCover,useCoverUrl} from './projectCover';
+import CoverPicture from './CoverPicture';
+import {defaultCoverView,prepareCover,useCoverUrl,type CoverView} from './projectCover';
 
-export default function ProjectCoverField({image,onChange,onBusy}:{image?:Blob;onChange:(image?:Blob)=>void;onBusy:(busy:boolean)=>void}){
+export default function ProjectCoverField({image,view=defaultCoverView,onChange,onViewChange,onBusy}:{image?:Blob;view?:CoverView;onChange:(image?:Blob)=>void;onViewChange:(view:CoverView)=>void;onBusy:(busy:boolean)=>void}){
  const url=useCoverUrl(image);
  const [busy,setBusy]=useState(false);
  const alive=useRef(true);
@@ -17,7 +18,19 @@ export default function ProjectCoverField({image,onChange,onBusy}:{image?:Blob;o
  };
  return <fieldset className="project-cover-field">
   <legend>Titelbild für das Dashboard</legend>
-  {url&&<img src={url} alt="Vorschau des Titelbilds"/>}
+  {url&&<>
+   <CoverPicture url={url} view={view} onPan={onViewChange} className="cover-preview"/>
+   <p className="cover-help">Verschiebe das Foto in der Vorschau oder nutze die Regler. Der sichtbare Ausschnitt passt sich der Bildschirmgröße an.</p>
+   <div className="cover-controls">
+    <label>Zoom<input type="range" min="0" max="250" step="5" value={view.zoom} onChange={event=>onViewChange({...view,zoom:Number(event.target.value)})}/></label>
+    <label>Horizontal<input type="range" min="0" max="100" value={view.x} onChange={event=>onViewChange({...view,x:Number(event.target.value)})}/></label>
+    <label>Vertikal<input type="range" min="0" max="100" value={view.y} onChange={event=>onViewChange({...view,y:Number(event.target.value)})}/></label>
+   </div>
+   <div className="cover-actions">
+    <button type="button" onClick={()=>onViewChange({x:50,y:50,zoom:0})}>Ganzes Bild</button>
+    <button type="button" onClick={()=>onViewChange(defaultCoverView)}>Ausschnitt zurücksetzen</button>
+   </div>
+  </>}
   <label>Bild auswählen<input type="file" accept="image/*" disabled={busy} onChange={event=>{
    const file=event.target.files?.[0];event.target.value='';
    if(file)void choose(file);
