@@ -65,7 +65,7 @@ export const TOUR_STEPS:TourStep[]=[
   {
     "chapter": "Pläne und Zeichnungen",
     "title": "Markierungen",
-    "description": "Mit Markierung hinzufügen zwischen Bauwerk oder Bauteil sowie Pin oder Fläche wählen. Doppelklick schließt ein Polygon.",
+    "description": "Unter Markierungen → Markierung hinzufügen zwischen Bauwerk oder Bauteil sowie Pin oder Fläche wählen. Doppelklick schließt ein Polygon.",
     "area": "Übersichtspläne",
     "selector": ".workspace"
   },
@@ -79,7 +79,7 @@ export const TOUR_STEPS:TourStep[]=[
   {
     "chapter": "Pläne und Zeichnungen",
     "title": "Sichtbarkeit und Transparenz",
-    "description": "Pins und Flächen getrennt anzeigen oder ausblenden; Transparenz und Kategorienfilter einstellen.",
+    "description": "Unter Anzeige & Filter lassen sich Pins und Flächen getrennt ein- und ausblenden, die Transparenz ändern und Kategorien filtern.",
     "area": "Übersichtspläne",
     "selector": ".workspace"
   },

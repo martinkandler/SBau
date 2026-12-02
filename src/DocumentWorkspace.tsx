@@ -99,18 +99,18 @@ export default function DocumentWorkspace({projectId,parts,buildings,initialPart
   </div><button type="button" onClick={()=>void discardImport()} disabled={importing}>Import verwerfen</button></div>
   <div className="import-review-list">{pending.map(item=><div className="import-review-item import-file" key={item.id}>
    <div className="import-file-head">
-    <div><strong>{item.file.name}</strong><small>{Math.round(item.file.size/1024)} KB</small></div>
-    <div className="import-file-actions">
+    <div className="import-file-info">
+     <strong>{item.file.name}</strong><small>{Math.round(item.file.size/1024)} KB</small>
      <button type="button" disabled={importing} onClick={()=>setPreview(item.file)}><Eye size={16}/> Vorschau</button>
-     <button type="button" disabled={importing} onClick={async()=>{
-      if(await confirmDialog('Datei aus der Importliste verwerfen?',discardOptions))setPending(list=>list.filter(file=>file.id!==item.id));
-     }} aria-label={'Datei '+item.file.name+' entfernen'}><X size={16}/></button>
     </div>
+    <button className="import-file-remove" type="button" disabled={importing} onClick={async()=>{
+     if(await confirmDialog('Datei aus der Importliste verwerfen?',discardOptions))setPending(list=>list.filter(file=>file.id!==item.id));
+    }} aria-label={'Datei '+item.file.name+' entfernen'}><X size={16}/></button>
    </div>
    <div className="import-file-fields">
     <label>QS-Ablagekategorie<select required disabled={importing} value={item.archiveCategoryId} onChange={event=>changePending(item.id,{archiveCategoryId:event.target.value})}><option value="">Bitte auswählen</option>{categoryLabels.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
     <label>Dokumentart<select disabled={importing} value={item.kind} onChange={event=>changePending(item.id,{kind:event.target.value})}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
-    {assignmentButton(item,value=>changePending(item.id,value))}
+    <div className="import-file-assignment"><span>Zuordnung</span>{assignmentButton(item,value=>changePending(item.id,value))}</div>
    </div>
   </div>)}</div>
   <button type="button" className="primary" disabled={importing||pending.some(item=>!item.archiveCategoryId||!item.kind)} onClick={commitImport}>{importing?'Speichere …':pending.length===1?'Dokument importieren':pending.length+' Dokumente importieren'}</button>

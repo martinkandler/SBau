@@ -1,7 +1,9 @@
+import {exportPacket,importPacket,readPacket,setExportedPacket} from './projectPacket';
+import {downloadBlob} from './pdfExport';
 import {useEffect,useRef,useState} from 'react';
 import {CloudDownload,FolderSync,Link2,RefreshCw} from 'lucide-react';
-import {notify,requestText,showError} from './dialogs';
-import {localFolderStore,authorizeFolder,chooseFolder,supportsSyncFolder,syncDatabase,type SyncTarget,type SyncLink} from './syncFolder';
+import {confirmDialog,notify,requestText,showError} from './dialogs';
+import {localFolderStore,authorizeFolder,chooseFolder,supportsSyncFolder,syncDatabase,type SyncTarget,type SyncLink,type SyncStatus} from './syncFolder';
 import {readProjectHistory,syncProject,SyncCancelled,type ResolveConflicts,type SyncConflict} from './projectSync';
 import {connectMicrosoft,graphFolder,graphStore,microsoftConfigured} from './syncOneDrive';
 
@@ -42,20 +44,71 @@ function ConflictForm({decision}:{decision:Decision}){
  </div>;
 }
 
-export default function ProjectSyncControls({projectId,onSynced}:{projectId?:string;onSynced:(id:string)=>Promise<void>}){
+export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:{projectId?:string;onSynced:(id:string)=>Promise<void>;onImportBackup?:(file:File)=>void}){
  const [link,setLink]=useState<SyncLink>();
+ const [packetReady,setPacketReady]=useState(false);
  const [stage,setStage]=useState('');
  const [decision,setDecision]=useState<Decision|null>(null);
  const running=useRef(false);
  useEffect(()=>{
   let active=true;
-  if(projectId)void syncDatabase.links.get(projectId).then(value=>{if(active)setLink(value)},error=>showError(String(error)));
+  if(projectId)void Promise.all([syncDatabase.links.get(projectId),syncDatabase.packetHeads.get(projectId)]).then(([value,head])=>{
+   if(active){setLink(value);setPacketReady(!!head)}
+  },error=>showError(String(error)));
   return()=>{active=false};
  },[projectId]);
 
  const resolve:ResolveConflicts=(items,labels)=>new Promise(resolvePromise=>setDecision({items,labels,finish:choice=>{
   setDecision(null);resolvePromise(choice);
  }}));
+ const savedStatus=async(id:string,method:SyncStatus['method'],activity?:SyncStatus['activity'],conflict?:boolean)=>{
+  const key=id+':'+method;
+  const before=await syncDatabase.status.get(key);
+  await syncDatabase.status.put({id:key,projectId:id,method,activity:activity??before?.activity,date:activity?Date.now():before?.date,conflict:conflict??before?.conflict});
+ };
+ const resolveFor=(id:string|undefined,method:SyncStatus['method']):ResolveConflicts=>async(items,labels)=>{
+  if(id)await savedStatus(id,method,undefined,true);
+  return resolve(items,labels);
+ };
+ const lock=(id:string,action:()=>Promise<void>)=>navigator.locks?
+  navigator.locks.request('sbau-akte-projektsync-'+id,action):action();
+ const packetAction=async(action:()=>Promise<void>)=>{
+  if(running.current)return;
+  running.current=true;setStage('Projektpaket verarbeiten …');
+  try{await action()}
+  catch(error){if(!(error instanceof SyncCancelled))showError(error instanceof Error?error.message:String(error))}
+  finally{running.current=false;setStage('')}
+ };
+ const publishPacket=(complete:boolean)=>packetAction(async()=>{
+  if(!projectId)return;
+  await lock(projectId,async()=>{
+   if(complete&&packetReady&&!await confirmDialog('Neues vollständiges Projektpaket erstellen? Auf den anderen Geräten muss dieses Paket als neuer Ausgangsstand übernommen werden.'))return;
+   const result=await exportPacket(projectId,complete);
+   if(!result){notify('Seit dem letzten Paket gibt es keine Änderungen.');return}
+   downloadBlob(result.file,result.name);
+   await setExportedPacket(result.commit);
+   await savedStatus(projectId,'packet','export');
+   setPacketReady(true);
+   notify(complete?'Projektpaket erstellt. Lege es in OneDrive ab und öffne es auf dem anderen Gerät.':`Änderungsdatei erstellt. ${result.commit.changes.length} geänderte Datensätze, ${result.fileCount} neue Dateien.`,'success');
+  });
+ });
+ const receivePacket=(file:File)=>packetAction(async()=>{
+  const packet=await readPacket(file);
+  const {header}=packet;
+  await lock(header.commit.projectId,async()=>{
+   const result=await importPacket(packet,projectId,resolveFor(header.commit.projectId,'packet'));
+   if(result.duplicate){notify('Dieses Paket wurde auf diesem Gerät bereits übernommen.');return}
+   await savedStatus(result.projectId,'packet','import',false);
+   setPacketReady(true);
+   await onSynced(result.projectId);
+   notify('Projektpaket übernommen.'+(result.reassigned?` Feldaufmaßnummern neu vergeben: ${result.reassigned}.`:''),'success');
+  });
+ });
+ const packetInput=(label:string)=><label className="sync-file-button">{label}
+  <input type="file" onChange={event=>{
+   const file=event.target.files?.[0];event.target.value='';
+   if(file)void receivePacket(file);
+  }}/></label>;
  const perform=async(getTarget:()=>Promise<SyncTarget|undefined>)=>{
   if(running.current)return;
   running.current=true;
@@ -71,16 +124,17 @@ export default function ProjectSyncControls({projectId,onSynced}:{projectId?:str
     const sameTarget=existing?.target.kind==='folder'&&target.kind==='folder'?
      await existing.target.folder.isSameEntry(target.folder):
      existing?.target.kind==='onedrive'&&target.kind==='onedrive'&&existing.target.folder.driveId===target.folder.driveId&&existing.target.folder.itemId===target.folder.itemId;
-    const result=await syncProject({store,projectId:id,previousHead:sameTarget?existing?.head:undefined,resolve,progress:setStage});
+    const result=await syncProject({store,projectId:id,previousHead:sameTarget?existing?.head:undefined,resolve:resolveFor(id,target.kind),progress:setStage});
     const updated={projectId:result.projectId,target,head:result.head,lastSynced:Date.now()};
     await syncDatabase.links.put(updated);
+    if(target.kind==='folder')await savedStatus(result.projectId,'folder',result.writtenRecords||result.uploadedFiles?'write':'check',false);
+    else await savedStatus(result.projectId,'onedrive','check',false);
     setLink(updated);
     await onSynced(result.projectId);
     notify(`Abgleich abgeschlossen. ${result.uploadedFiles} neue Dateien, ${result.writtenRecords} gesendete und ${result.receivedRecords} übernommene Datensätze.`+
      (result.reassignedFieldNumbers?` Neu vergebene Feldaufmaßnummern wegen Mehrfachvergabe: ${result.reassignedFieldNumbers}.`:''),'success');
    };
-   if(navigator.locks)await navigator.locks.request('sbau-akte-projektsync-'+(id||'import'),run);
-   else await run();
+   await lock(id||'import',run);
   }catch(error){
    if(!(error instanceof SyncCancelled)&&!(error instanceof DOMException&&error.name==='AbortError'))showError(error instanceof Error?error.message:String(error));
   }finally{setStage('');running.current=false}
@@ -93,7 +147,7 @@ export default function ProjectSyncControls({projectId,onSynced}:{projectId?:str
  });
  const localSupported=supportsSyncFolder();
  const cloudConfigured=microsoftConfigured();
- if(!projectId&&!localSupported&&!cloudConfigured)return null;
+
  const folderName=link?.target.folder.name;
  return <>
   {projectId?<section className="settings-panel project-sync-panel">
@@ -105,11 +159,25 @@ export default function ProjectSyncControls({projectId,onSynced}:{projectId?:str
     {localSupported&&<button type="button" onClick={()=>void selectLocal()}><Link2 size={16}/> {link?'Anderen Ordner verbinden':'Lokalen Ordner verbinden'}</button>}
     {cloudConfigured&&<button type="button" onClick={()=>void selectOneDrive()}><Link2 size={16}/> OneDrive verbinden</button>}
    </div>
-   {!localSupported&&!cloudConfigured&&<p>Für dieses Gerät muss die OneDrive-Verbindung durch die Firmen-IT eingerichtet sein.</p>}
-  </section>:<div className="sync-start-actions">
-   {localSupported&&<button type="button" onClick={()=>void selectLocal()}><CloudDownload size={17}/> Projektordner öffnen</button>}
-   {cloudConfigured&&<button type="button" onClick={()=>void selectOneDrive()}><CloudDownload size={17}/> Aus OneDrive öffnen</button>}
-  </div>}
+   <h4>Abgleich über Dateien</h4>
+   <p>Ein Projektpaket einmal auf dem anderen Gerät öffnen. Danach Änderungsdateien in der Reihenfolge übernehmen, in der sie erstellt wurden.</p>
+   <div className="settings-list">
+    <button type="button" onClick={()=>void publishPacket(true)}>Vollständiges Projektpaket erstellen</button>
+    <button type="button" disabled={!packetReady} onClick={()=>void publishPacket(false)}>Änderungsdatei erstellen</button>
+    {packetInput('Änderungsdatei übernehmen')}
+   </div>
+  </section>:<details className="open-project-menu">
+   <summary><CloudDownload size={17}/> Projekt öffnen</summary>
+   <div className="open-project-options">
+    <button type="button" onClick={()=>cloudConfigured?void selectOneDrive():notify('Der direkte OneDrive-Zugriff benötigt eine IT-Freigabe. Wähle für den Abgleich über die Dateien-App „Projektpaket oder Änderungsdatei“.')}>Aus OneDrive öffnen</button>
+    {localSupported&&<button type="button" onClick={()=>void selectLocal()}>Lokalen Projektordner öffnen</button>}
+    {packetInput('Projektpaket oder Änderungsdatei')}
+    <label className="sync-file-button">Sicherungsdatei importieren<input type="file" accept=".json" onChange={event=>{
+     const file=event.target.files?.[0];event.target.value='';
+     if(file)onImportBackup?.(file);
+    }}/></label>
+   </div>
+  </details>}
   {stage&&<div className="modalback">{decision?<ConflictForm key={decision.labels.join(':')} decision={decision}/>:
    <div className="modal small" role="dialog" aria-modal="true" aria-label="Projektabgleich"><h2>Projektabgleich</h2><p role="status">{stage}</p></div>}
   </div>}

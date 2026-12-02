@@ -1,4 +1,5 @@
 import Dexie,{type Table} from 'dexie';
+import type {Delta} from './syncRecords';
 
 export interface SyncStore{
  list(directory:string):Promise<string[]>;
@@ -27,11 +28,20 @@ export function chooseFolder(){
 export type GraphFolder={driveId:string;itemId:string;name:string};
 export type SyncTarget={kind:'folder';folder:Directory}|{kind:'onedrive';folder:GraphFolder};
 export type SyncLink={projectId:string;target:SyncTarget;head?:string;lastSynced?:number};
+export type PortableCommit={id:string;projectId:string;base?:string;changes:Delta};
+export type SyncStatus={id:string;projectId:string;method:'packet'|'folder'|'onedrive';date?:number;activity?:'export'|'import'|'write'|'check';conflict?:boolean};
 type CachedCommit={id:string;data:Blob};
 class SyncDatabase extends Dexie{
  links!:Table<SyncLink,string>;
  commits!:Table<CachedCommit,string>;
- constructor(){super('SBauAkteSync');this.version(1).stores({links:'projectId',commits:'id'})}
+ portable!:Table<PortableCommit,string>;
+ packetHeads!:Table<{projectId:string;id:string},string>;
+ status!:Table<SyncStatus,string>;
+ constructor(){
+  super('SBauAkteSync');
+  this.version(1).stores({links:'projectId',commits:'id'});
+  this.version(2).stores({portable:'id,projectId',packetHeads:'projectId',status:'id,projectId'});
+ }
 }
 export const syncDatabase=new SyncDatabase();
 

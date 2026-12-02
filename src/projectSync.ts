@@ -109,7 +109,7 @@ export async function readProjectHistory(store:SyncStore){
  return new History(commits);
 }
 
-async function merge(base:Snapshot,left:Snapshot,right:Snapshot,resolve:ResolveConflicts,labels:[string,string]){
+export async function mergeSnapshots(base:Snapshot,left:Snapshot,right:Snapshot,resolve:ResolveConflicts,labels:[string,string]){
  const merged:Snapshot=new Map();
  const conflicts:SyncConflict[]=[];
  for(const key of new Set([...base.keys(),...left.keys(),...right.keys()])){
@@ -133,7 +133,7 @@ async function merge(base:Snapshot,left:Snapshot,right:Snapshot,resolve:ResolveC
  return merged;
 }
 
-function resolveFieldNumbers(projectId:string,state:Snapshot,cloud:Snapshot){
+export function resolveFieldNumbers(projectId:string,state:Snapshot,cloud:Snapshot){
  const counterKey=recordKey('fieldCounters',projectId);
  const counter=state.get(counterKey);
  const number=(row:Row)=>typeof row.fieldSheetNo==='string'&&/^\d+$/.test(row.fieldSheetNo)?Number(row.fieldSheetNo):0;
@@ -174,14 +174,14 @@ export async function syncProject({store,projectId,previousHead,resolve,progress
  let cloud:Snapshot=parents.length?history.state(parents[0]):new Map();
  const combined:string[]=parents.slice(0,1);
  for(const other of parents.slice(1)){
-  cloud=await merge(history.commonBase(combined,other),cloud,history.state(other),resolve,['Erster Ordnerstand','Zweiter Ordnerstand']);
+  cloud=await mergeSnapshots(history.commonBase(combined,other),cloud,history.state(other),resolve,['Erster Ordnerstand','Zweiter Ordnerstand']);
   combined.push(other);
  }
  progress('Lokal gespeicherte Änderungen ermitteln …');
  const local=await captureProject(id);
  if(!local.exists&&!history.projectId)throw Error('Das lokale Projekt ist nicht verfügbar.');
  const baseline=previousHead?history.state(previousHead):new Map();
- const merged=local.exists?await merge(baseline,local.state,cloud,resolve,['Auf diesem Gerät','Im Projektordner']):new Map(cloud);
+ const merged=local.exists?await mergeSnapshots(baseline,local.state,cloud,resolve,['Auf diesem Gerät','Im Projektordner']):new Map(cloud);
  if(!merged.has(recordKey('projects',id)))throw Error('Der Projektstand enthält keine Projektinformationen.');
  const reassignedFieldNumbers=resolveFieldNumbers(id,merged,cloud);
 

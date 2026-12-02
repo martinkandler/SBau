@@ -12,7 +12,7 @@ const modules=[
  ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht mit Deckblatt und Inhaltsverzeichnis exportieren.'],
  ['Leistungsverzeichnis','Hauptvertrag und Nachträge aus GAEB/RIBX81, Excel oder CSV importieren. Titelsummen einsehen und Leistungen direkt aus einer Position erfassen.'],
  ['Abrechnungsvorbereitung für iTWO','Leistungen und Feldaufmaße mit Anlagen erfassen, Nettobeträge prüfen und Abrechnungszettel als PDF oder ZIP exportieren.'],
- ['Projektsicherung und Abgleich','Vollständige Sicherungen exportieren und importieren. Über einen verbundenen Projektordner geänderte Datensätze und neue Dateien zwischen Geräten abgleichen.'],
+ ['Projektsicherung und Abgleich','Vollständige Sicherungen exportieren und importieren. Geänderte Datensätze und neue Dateien über einen verbundenen Ordner oder manuell über Änderungsdateien zwischen Geräten abgleichen.'],
 ];
 
 export default function ProgramInfo(){
@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Inkrementeller Projektabgleich über einen lokalen OneDrive-Ordner. Direktzugriff auf OneDrive nach Einrichtung durch die Firmen-IT.</p>
+   <p>Projektpakete und Änderungsdateien über die Dateien-App auf dem iPad öffnen. Die Projektliste zeigt den letzten Abgleich und offene Konflikte.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>
