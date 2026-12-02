@@ -1,11 +1,12 @@
+import {AreaIcon} from './AreaHeading';
 import CoverPicture from './CoverPicture';
 import {entryAmount,formatAmount} from './accountingAmounts';
 import {useCoverUrl} from './projectCover';
 import {lvKind} from './lvKind';
 import {useEffect,useMemo,useState,type ReactElement} from 'react';
 import {AlertTriangle,Building2,Calculator,Camera,CheckCircle2,ChevronRight,FileCheck2,FileText,HardHat,Map as MapIcon,Pencil} from 'lucide-react';
-import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingSheet} from './db';
-import {evidence,detectEvidence} from './evidence';
+import {db,type Project,type Part,type Building,type Plan,type Photo,type ConstructionDocument,type AsBuiltChange,type LVPosition,type AccountingEntry,type AccountingSheet,type PartCheck} from './db';
+import {evidence,detectEvidence,evidenceStatus} from './evidence';
 
 type Props={
   project:Project;
@@ -17,7 +18,7 @@ type Props={
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
 };
-type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[]};
+type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[];checks:PartCheck[]};
 type Attention={key:string;text:string;count?:number;area:string;tone:'todo'|'warn'};
 
 const money=(v:number)=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -38,18 +39,22 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       db.asBuilt.where('projectId').equals(project.id).toArray(),
       db.lvPositions.where('projectId').equals(project.id).toArray(),
       db.accountingEntries.where('projectId').equals(project.id).toArray(),
-      db.accountingSheets.where('projectId').equals(project.id).toArray()
-    ]).then(([changes,positions,entries,sheets])=>{if(alive)setExtra({changes,positions,entries,sheets})});
+      db.accountingSheets.where('projectId').equals(project.id).toArray(),
+      db.partChecks.where('projectId').equals(project.id).toArray()
+    ]).then(([changes,positions,entries,sheets,checks])=>{if(alive)setExtra({changes,positions,entries,sheets,checks})});
     return()=>{alive=false};
   },[project.id]);
 
-  const rows=useMemo(()=>parts.map(part=>({part,done:detectEvidence(part.id,photos,documents,extra?.changes||[])})),[parts,photos,documents,extra]);
-  const total=evidence.length;
-  const complete=rows.filter(r=>r.done.size===total).length;
-  const started=rows.filter(r=>r.done.size>0&&r.done.size<total).length;
+  const rows=useMemo(()=>parts.map(part=>evidenceStatus(
+    detectEvidence(part.id,photos,documents,extra?.changes||[]),
+    extra?.checks.filter(check=>check.partId===part.id)||[]
+  )),[parts,photos,documents,extra]);
+  const complete=rows.filter(r=>r.count===r.required).length;
+  const started=rows.filter(r=>r.count>0&&r.count<r.required).length;
   const empty=rows.length-complete-started;
-  const percent=rows.length?Math.round(rows.reduce((sum,r)=>sum+r.done.size,0)/(rows.length*total)*100):0;
-  const coverage=useMemo(()=>evidence.map(([key,label])=>({key,label,count:rows.filter(r=>r.done.has(key)).length})),[rows]);
+  const total=rows.reduce((sum,r)=>sum+r.required,0);
+  const percent=total?Math.round(rows.reduce((sum,r)=>sum+r.count,0)/total*100):rows.length?100:0;
+  const coverage=useMemo(()=>evidence.map(([key,label])=>({key,label,count:rows.filter(r=>r.done.has(key)).length,required:rows.filter(r=>!r.excluded.has(key)).length})),[rows]);
 
   const attention=useMemo<Attention[]>(()=>{
     const items:Attention[]=[];
@@ -58,8 +63,8 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     if(!plans.length)items.push({key:'no-plans',text:'Noch kein Plan importiert',area:'Planverwaltung',tone:'todo'});
     if(rows.length&&empty)items.push({key:'no-evidence',text:plural(empty,'Bauteil ohne jeden Nachweis','Bauteile ohne jeden Nachweis'),count:empty,area:'Nachweisübersicht',tone:'warn'});
     // die drei größten Lücken je Nachweisart
-    coverage.map(c=>({...c,missing:rows.length-c.count})).filter(c=>c.missing>0).sort((a,b)=>b.missing-a.missing).slice(0,3)
-      .forEach(g=>items.push({key:'gap-'+g.key,text:g.label+': bei '+g.missing+' von '+rows.length+' '+plural(rows.length,'Bauteil','Bauteilen')+' noch offen',area:GAP_AREA[g.key]||'Qualitätsnachweise',tone:'warn'}));
+    coverage.map(c=>({...c,missing:c.required-c.count})).filter(c=>c.missing>0).sort((a,b)=>b.missing-a.missing).slice(0,3)
+      .forEach(g=>items.push({key:'gap-'+g.key,text:g.label+': bei '+g.missing+' von '+g.required+' '+plural(g.required,'Bauteil','Bauteilen')+' noch offen',area:GAP_AREA[g.key]||'Qualitätsnachweise',tone:'warn'}));
     const looseDocs=documents.filter(d=>!d.partId&&!(d.partIds&&d.partIds.length)).length;
     if(looseDocs)items.push({key:'loose-docs',text:plural(looseDocs,'Dokument ohne Bauteilzuordnung','Dokumente ohne Bauteilzuordnung'),count:looseDocs,area:'Qualitätsnachweise',tone:'warn'});
     const loosePhotos=photos.filter(p=>!p.partId).length;
@@ -134,7 +139,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     <div className={'dash-head'+(coverUrl?' has-cover':'')}>
       {coverUrl&&<CoverPicture className="dash-cover" url={coverUrl} view={project.coverView}/>}
       <div className="dash-title">
-        <div className="eyebrow">PROJEKT-DASHBOARD</div>
+        <div className="eyebrow dash-area-heading"><AreaIcon area="Dashboard"/> PROJEKT-DASHBOARD</div>
         <h1>{project.name}</h1>
         {meta.length>0&&<div className="dash-meta">{meta.map(m=><span key={m}>{m}</span>)}</div>}
         {span&&<div className="dash-span"><div className="dash-bar" role="progressbar" aria-label="Verstrichene Bauzeit" aria-valuemin={0} aria-valuemax={100} aria-valuenow={span.share}><span style={{width:span.share+'%'}}/></div><small>{day(parseDay(project.start))} – {day(parseDay(project.end))} · {span.text}</small></div>}
@@ -159,8 +164,8 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
           <ul className="dash-list">
             {coverage.map(c=><li key={c.key}><button type="button" className="dash-row" onClick={()=>onNavigate('Nachweisübersicht')}>
               <span className="dash-row-label">{c.label}</span>
-              <span className="dash-bar small" aria-hidden="true"><span style={{width:Math.round(c.count/rows.length*100)+'%'}}/></span>
-              <span className="dash-row-count">{c.count}/{rows.length}</span>
+              <span className="dash-bar small" aria-hidden="true"><span style={{width:(c.required?Math.round(c.count/c.required*100):0)+'%'}}/></span>
+              <span className="dash-row-count">{c.required?c.count+'/'+c.required:'–'}</span>
             </button></li>)}
           </ul>
         </>:<p className="dash-empty">Sobald Bauteile angelegt sind, erscheint hier der Dokumentationsstand.</p>}

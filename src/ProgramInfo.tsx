@@ -1,14 +1,36 @@
 import {APP_VERSION} from './appVersion';
 import {Info,CheckCircle2,History} from 'lucide-react';
+
 const modules=[
- ['Projekte und Navigation','Projekte anlegen, bearbeiten, auswählen und sichern; Bauwerksbereiche und Kategorien verwalten.'],
- ['Übersichtspläne','Pläne hinterlegen, zoomen, Bauteile markieren und direkt zu Bauteilakten wechseln.'],
- ['Bauteilakte','Bauteildaten, zugeordnete Fotos, Nachweise und Dokumentationsstatus zusammenführen.'],
- ['Fotodokumentation','Fotos importieren, filtern, zuordnen, farbig annotieren und als PDF-Fotobericht ausgeben.'],
- ['Bestandsplanung','Mehrere Zeichenelemente zu einer Bestandsänderung gruppieren, nachträglich bearbeiten, exportieren und farbig markieren.'],
- ['Qualitätsnachweise','Lieferscheine, Material- und Prüfunterlagen importieren, klassifizieren und Bauteilen zuordnen.'],
- ['Nachweisübersicht','Dokumentationsstand und fehlende Nachweise bauteilbezogen prüfen.'],
- ['Abrechnung und Aufmaß','LV aus GAEB/RIBX81, Excel oder CSV importieren; Abrechnungszettel, Nachweise, Feldaufmaße sowie PDF- und ZIP-Export.'],
- ['Datensicherung','Projektdaten lokal im Browser speichern und über die Projekteinstellungen exportieren. Regelmäßig externe Sicherung anlegen.'],
+ ['Projekt-Dashboard','Bauzeit, Dokumentationsstand und monatliche Abrechnungsbeträge einsehen. Das Projekt-Titelbild lässt sich verschieben und zoomen.'],
+ ['Planviewer und Planverwaltung','PDF-Pläne beim Zoomen scharf anzeigen, Pins und Flächen setzen, Revisionen führen und Pläne mehreren Bauwerken und Bauteilen zuordnen.'],
+ ['Bauwerke und Bauteilakte','Bauwerke und Bauteile verwalten. Fotos, Qualitätsnachweise, Bestandsänderungen und den Dokumentationsstand je Bauteil einsehen.'],
+ ['Fotodokumentation','Fotos nach Bauwerk und Bauteil filtern, mit Anmerkungen versehen und als PDF-Fotobericht mit Deckblatt exportieren.'],
+ ['Bestandsplanung','Zeichenelemente zu Bestandsänderungen zusammenfassen, Änderungen einzeln ein- und ausblenden und Bestandspläne exportieren.'],
+ ['Qualitätsnachweise','PDFs und Bilder vor dem Import prüfen, klassifizieren und mehreren Bauwerken und Bauteilen zuordnen.'],
+ ['Nachweisübersicht','Erkannte und manuell bestätigte Nachweise prüfen. Nachweisarten pro Bauteil als „Nicht zutreffend“ markieren.'],
+ ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht mit Deckblatt und Inhaltsverzeichnis exportieren.'],
+ ['Leistungsverzeichnis','Hauptvertrag und Nachträge aus GAEB/RIBX81, Excel oder CSV importieren. Titelsummen einsehen und Leistungen direkt aus einer Position erfassen.'],
+ ['Abrechnungsvorbereitung für iTWO','Leistungen und Feldaufmaße mit Anlagen erfassen, Nettobeträge prüfen und Abrechnungszettel als PDF oder ZIP exportieren.'],
+ ['Projektsicherung','Projektdaten und gespeicherte Dateien lokal im Browser verwalten, gemeinsam exportieren und aus der Sicherungsdatei wiederherstellen.'],
 ];
-export default function ProgramInfo(){return <section className="program-info" aria-label="Programmübersicht"><div className="program-info-heading"><Info size={21}/><div><h3>sbau.akte – Funktionen im Überblick</h3><p>Version {APP_VERSION} · Stand: Dezember 2026</p></div></div><div className="program-info-update"><History size={19}/><div><strong>Aktuell in Version {APP_VERSION} – Rückfrage beim Schließen von Eingaben</strong><p>Beim Abbrechen einer Eingabe wird nachgefragt. Über „Weiter bearbeiten“ bleiben Felder und Auswahlen erhalten.</p><strong>Vorheriges großes Update: 0.35.0 – Abrechnung & Aufmaß</strong><p>Neuer Abrechnungsbereich mit LV-Import (Excel/CSV), rechnerischen und grafischen Aufmaßen, Kalibrierung und kumulativen Abschlagsabrechnungen. Ergänzt wurden die Zeichenfarbe in der Bestandsplanung und das SVG-Firmenlogo.</p></div></div><div className="program-info-grid">{modules.map(([name,description])=><article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>)}</div><p className="program-info-note">Hinweis: sbau.akte ersetzt keine fachliche Prüfung von Aufmaßen, Nachweisen oder Abrechnungen. Eine zentrale Mehrbenutzer-Synchronisierung ist derzeit nicht Bestandteil der Anwendung.</p></section>}
+
+export default function ProgramInfo(){
+ return <section className="program-info" aria-label="Programmübersicht">
+  <div className="program-info-heading"><Info size={21}/><div>
+   <h3>sbau.akte – Funktionen im Überblick</h3><p>Version {APP_VERSION} · Stand: Dezember 2026</p>
+  </div></div>
+  <div className="program-info-update"><History size={19}/><div>
+   <strong>Aktuell in Version {APP_VERSION}</strong>
+   <p>Dokumentvorschau beim Import, „Nicht zutreffend“ bei Nachweisen, LV-Titelsummen und vollständigere Projektsicherung.</p>
+  </div></div>
+  <div className="program-info-grid">{modules.map(([name,description])=>
+   <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>
+  )}</div>
+  <div className="program-info-note">
+   <strong>Hinweis</strong>
+   <p>sbau.akte ersetzt keine fachliche Prüfung von Aufmaßen, Nachweisen oder Abrechnungen. Eine zentrale Mehrbenutzer-Synchronisierung ist derzeit nicht Bestandteil der Anwendung.</p>
+   <p>sbau.akte wurde mit Unterstützung von künstlicher Intelligenz entwickelt und ist ausschließlich zur internen Nutzung durch Mitarbeitende der Sächsischen Bau GmbH bestimmt. Bei Fragen oder Problemen schreib bitte an <a href="mailto:MKandler@saechsische-bau.de">MKandler@saechsische-bau.de</a>.</p>
+  </div>
+ </section>;
+}

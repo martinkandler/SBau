@@ -1,6 +1,6 @@
 import type {CoverView} from './projectCover';
 import Dexie,{type Table} from 'dexie';
-export type Project={id:string;name:string;costCenter:string;contract:string;client:string;contractor:string;description:string;location:string;start:string;end:string;contact:string;notes:string;updated:number;deleted?:boolean;coverImage?:Blob;coverView?:CoverView};
+export type Project={id:string;name:string;costCenter:string;contract:string;client:string;contractor:string;description:string;location:string;start:string;end:string;contact:string;notes:string;updated:number;deleted?:boolean;coverImage?:Blob;coverView?:CoverView;categoryStandards?:AppCategory[];documentKindsInitialized?:boolean};
 export type Category={id:string;projectId:string;name:string;color:string;order:number};
 export type CategorySystem='component'|'plan'|'quality';
 export type AppCategory={id:string;system:CategorySystem;scope:'global'|'project';projectId?:string;name:string;code?:string;parentId?:string;color?:string;sortOrder:number;active:boolean;externalFolderPath?:string};
@@ -12,9 +12,9 @@ export type DocumentKind={id:string;projectId:string;name:string;archived?:boole
 export type Plan={id:string;projectId:string;name:string;number:string;revision:string;date:string;description:string;mime:string;blob:Blob;created:number;level?:'overview'|'building'|'part'|'detail';buildingId?:string;partId?:string;buildingIds?:string[];partIds?:string[];type?:string;status?:string;archiveCategoryId?:string};
 export type Part={id:string;projectId:string;planId:string;name:string;categoryId:string;description:string;x:number;y:number;page?:number;number?:string;building?:string;buildingId?:string;shortName?:string;pinShape?:string;pinOpacity?:number;updated?:number};
 export type Photo={id:string;projectId:string;partId:string;name:string;description:string;categoryId:string;captured:string;created:number;original:Blob;annotation?:Blob;buildingId?:string;location?:string};
-export type ConstructionDocument={id:string;projectId:string;partId:string;partIds?:string[];categoryId:string;kind:string;name:string;description:string;created:number;mime:string;original:Blob;buildingId?:string;archiveCategoryId?:string};
+export type ConstructionDocument={id:string;projectId:string;partId:string;partIds?:string[];categoryId:string;kind:string;name:string;description:string;created:number;mime:string;original:Blob;buildingId?:string;buildingIds?:string[];archiveCategoryId?:string};
 export type AsBuiltChange={id:string;groupId?:string;projectId:string;planId:string;page:number;number:string;name:string;description:string;date:string;partId:string;categoryIds:string[];status:string;tool:'pen'|'line'|'rectangle'|'circle'|'arrow'|'text';color?:string;strokeWidth?:number;fill?:boolean;opacity?:number;text?:string;points:{x:number;y:number}[];created:number};
-export type PartCheck={id:string;projectId:string;partId:string;key:string;done:boolean;note:string;updated:number};
+export type PartCheck={id:string;projectId:string;partId:string;key:string;done:boolean;notApplicable?:boolean;note:string;updated:number};
 export type LVPosition={id:string;projectId:string;oz:string;text:string;unit:string;contractQty:number;unitPrice:number;kind:string;rowType?:'Titel'|'Untertitel'|'Position';longText?:string;archived?:boolean};
 export type Measurement={id:string;projectId:string;positionId:string;description:string;expression:string;quantity:number;partId:string;created:number;graphic?:{planId:string;page:number;mode:string;points:{x:number;y:number}[];metersPerPixel:number;thickness:number;fill?:boolean;opacity?:number;color?:string}};
 export type LVImportRecord={id:string;projectId:string;kind:'Vertrag'|'Nachtrag';fileName:string;created:number;rows:number};
@@ -36,4 +36,4 @@ export const projectDataTables=['categories','parts','buildings','planAreas','do
  'lvImports','accountingSheets','accountingEntries','fieldCounters','accountingDrafts'] as const;
 export const defaults=[["Ingenieurbau", "#2674c7"], ["Stahlbau", "#163b78"], ["Erdbau", "#91643f"], ["Spezialtiefbau", "#9062c5"], ["Gleisbau", "#4c9b65"], ["Hochbau", "#b18b51"], ["Entwässerung", "#58b9e6"], ["Elektrotechnik", "#e7b62b"], ["Außenanlagen", "#2b9a78"], ["Sonstiges", "#89939e"]];
 export const uid=()=>crypto.randomUUID();
-export async function saveProject(p:Project,initial=false){await db.transaction('rw',db.projects,db.categories,async()=>{await db.projects.put(p);if(initial)await db.categories.bulkAdd(defaults.map(([name,color],order)=>({id:uid(),projectId:p.id,name,color,order})));});}
+export async function saveProject(p:Project,initial=false){await db.transaction('rw',db.projects,db.categories,async()=>{const existing=await db.projects.get(p.id);await db.projects.put({...p,categoryStandards:existing?.categoryStandards??p.categoryStandards,documentKindsInitialized:existing?.documentKindsInitialized??p.documentKindsInitialized});if(initial)await db.categories.bulkAdd(defaults.map(([name,color],order)=>({id:uid(),projectId:p.id,name,color,order})));});}

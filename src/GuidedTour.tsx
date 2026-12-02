@@ -108,7 +108,7 @@ export const TOUR_STEPS:TourStep[]=[
   },
   {
     "chapter": "Fotos und Qualitätssicherung",
-    "title": "Fotos annotieren",
+    "title": "Fotoanmerkungen",
     "description": "Das Original bleibt erhalten. Zeichne Pfeile, Kreise, Rechtecke oder Texte; Füllung, Deckkraft und Strichstärke sind einstellbar.",
     "area": "Fotodokumentation",
     "selector": ".photo-grid"
@@ -116,7 +116,7 @@ export const TOUR_STEPS:TourStep[]=[
   {
     "chapter": "Fotos und Qualitätssicherung",
     "title": "Fotofilter und Fotobericht",
-    "description": "Filtere nach Kategorie, Datum und Annotation. Mehrfachauswahl erlaubt Sammelzuordnung und PDF-Fotobericht.",
+    "description": "Filtere nach Kategorie, Datum und Anmerkungen. Mehrfachauswahl erlaubt Sammelzuordnung und PDF-Fotobericht.",
     "area": "Fotodokumentation",
     "selector": ".photo-filters"
   },

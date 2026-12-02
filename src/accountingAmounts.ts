@@ -16,7 +16,11 @@ export function entryAmount(entry:AccountingEntry,position?:LVPosition):number|u
  if(!position||!Number.isFinite(position.unitPrice)||position.rowType==='Titel'||position.rowType==='Untertitel')return;
  const quantity=parseQuantity(entry.quantityText);
  if(quantity===undefined)return;
- const cents=quantity*position.unitPrice*100;
+ return amountForQuantity(quantity,position.unitPrice);
+}
+
+export function amountForQuantity(quantity:number,unitPrice:number):number|undefined{
+ const cents=quantity*unitPrice*100;
  const absolute=Math.abs(cents);
  const rounded=Number.isInteger(cents)?cents:Math.round(absolute+Number.EPSILON*absolute)*Math.sign(cents);
  return Number.isSafeInteger(rounded)?rounded||0:undefined;

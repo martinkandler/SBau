@@ -3,23 +3,25 @@ import {useEffect,useState} from 'react';
 import {Plus,Trash2,FileCog} from 'lucide-react';
 import {db,uid,type DocumentKind} from './db';
 export const defaultKinds=['Abnahmeprotokoll', 'Arbeitsanweisung', 'Datenblatt', 'Eigenüberwachung', 'Herstellerbescheinigung', 'Konformitätserklärung', 'Leistungserklärung', 'Lieferschein', 'Materialfreigabe', 'Materialnachweis', 'Messprotokoll', 'Montageanweisung', 'Prüfbericht', 'Prüfprotokoll', 'Schweißanweisung (WPS)', 'Sonstiges Dokument', 'Sonstiges Protokoll', 'Stahlliste', 'Statik', 'Übereinstimmungserklärung', 'Vermessung', 'Werkzeichnung'];
+export const legacyDocumentKindsInitialized=(projectId:string)=>localStorage.getItem('sbau.akte-document-kinds-0395-'+projectId)==='1';
 export async function loadDocumentKinds(projectId:string){
  let kinds=await db.documentKinds.where('projectId').equals(projectId).toArray();
  // Once per project: replace obsolete defaults, retaining custom types and types in use.
- const key='sbau.akte-document-kinds-0395-'+projectId;
- if(!localStorage.getItem(key)){
+ const project=await db.projects.get(projectId);
+ if(!project?.documentKindsInitialized&&!legacyDocumentKindsInitialized(projectId)){
   const legacyDefaults=['Bewehrungsplan','Schalplan','Detailplan','Lieferschein','Betonlieferschein','Prüfprotokoll','Materialnachweis','Leistungserklärung','CE-Dokument','Abnahmeprotokoll','Sonstiges'];
   const existingDocs=await db.documents.where('projectId').equals(projectId).toArray();
   const used=new Set(existingDocs.map(d=>d.kind));
   const existing=new Set(kinds.map(k=>k.name.toLocaleLowerCase('de')));
-  await db.transaction('rw',db.documentKinds,async()=>{
+  await db.transaction('rw',db.documentKinds,db.projects,async()=>{
+   if((await db.projects.get(projectId))?.documentKindsInitialized)return;
    for(const kind of kinds){if(legacyDefaults.includes(kind.name)&&!defaultKinds.includes(kind.name)){
     if(used.has(kind.name))await db.documentKinds.update(kind.id,{archived:true});
     else await db.documentKinds.delete(kind.id);
    }}
    for(const name of defaultKinds){if(!existing.has(name.toLocaleLowerCase('de')))await db.documentKinds.add({id:uid(),projectId,name});}
+   await db.projects.update(projectId,{documentKindsInitialized:true});
   });
-  localStorage.setItem(key,'1');
   kinds=await db.documentKinds.where('projectId').equals(projectId).toArray();
  }
  return kinds.sort((a,b)=>a.name.localeCompare(b.name,'de'));

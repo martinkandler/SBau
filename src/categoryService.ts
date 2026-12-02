@@ -14,11 +14,31 @@ export async function ensureCategoryCatalog(){
    if(c.name==='Straßenbau')c.name='Hochbau';
  });
 }
-export async function effectiveCategories(system:CategorySystem,projectId:string){
+export async function projectCategoryCatalog(system:CategorySystem,projectId:string){
  await ensureCategoryCatalog();
- const [all,settings]=await Promise.all([db.appCategories.where('system').equals(system).toArray(),db.projectCategorySettings.where('projectId').equals(projectId).toArray()]);
+ const [project,all]=await Promise.all([db.projects.get(projectId),db.appCategories.where('system').equals(system).toArray()]);
+ const scoped=all.filter(c=>c.scope==='global'||c.projectId===projectId);
+ const categories=new Map(scoped.map(category=>[category.id,category]));
+ for(const category of project?.categoryStandards||[]){
+  if(category.system===system)categories.set(category.id,category);
+ }
+ return [...categories.values()].sort((a,b)=>a.sortOrder-b.sortOrder);
+}
+
+export async function effectiveCategories(system:CategorySystem,projectId:string){
+ const [all,settings]=await Promise.all([projectCategoryCatalog(system,projectId),db.projectCategorySettings.where('projectId').equals(projectId).toArray()]);
  const hidden=new Set(settings.filter(s=>s.hidden).map(s=>s.categoryId));
- return all.filter(c=>c.active&&(c.scope==='global'||c.projectId===projectId)&&!hidden.has(c.id)).sort((a,b)=>a.sortOrder-b.sortOrder);
+ return all.filter(c=>c.active&&!hidden.has(c.id));
+}
+
+export async function updateCategory(projectId:string,category:AppCategory,patch:Partial<Pick<AppCategory,'name'|'code'|'color'>>){
+ await db.transaction('rw',db.projects,db.appCategories,async()=>{
+  const project=await db.projects.get(projectId);
+  if(category.scope==='global'&&project?.categoryStandards){
+   const standards=project.categoryStandards.filter(item=>item.id!==category.id);
+   await db.projects.update(projectId,{categoryStandards:[...standards,{...category,...patch}]});
+  }else await db.appCategories.update(category.id,patch);
+ });
 }
 export async function addProjectCategory(system:CategorySystem,projectId:string,name:string,parentId?:string,color?:string){
  const normalized=name.trim();if(!normalized)throw Error('Bezeichnung erforderlich');

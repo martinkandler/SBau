@@ -77,14 +77,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 /* 0.27 – reviewed document import */
 .import-review{margin:16px 0;padding:18px;border:1px solid var(--border,#64748b);border-radius:14px;background:var(--surface,#182334);color:inherit;display:grid;gap:14px}
 .import-review-list{display:grid;gap:12px;max-height:65vh;overflow:auto}
-.import-review-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px) minmax(220px,2fr) auto;align-items:start;gap:12px;padding:12px;border:1px solid var(--border,#64748b);border-radius:10px}
+.import-review-item{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px;min-width:0;padding:12px;border:1px solid var(--border,#64748b);border-radius:10px}
 .import-review-item strong,.import-review-item small{display:block;overflow-wrap:anywhere}
 .import-review-item small{opacity:.75;margin-top:5px}
 .import-review-item fieldset{min-width:0;border:1px solid var(--border,#64748b);border-radius:8px}
 .import-part-options{display:flex;flex-wrap:wrap;gap:8px 16px;max-height:135px;overflow:auto}
 .import-part-options label{display:flex;align-items:center;gap:6px}
 .import-review select,.import-review input:not([type=checkbox]){max-width:100%;width:100%;padding:8px;background:var(--surface,#182334);color:inherit;border:1px solid var(--border,#64748b);border-radius:7px}
-@media(max-width:850px){.import-review-item{grid-template-columns:minmax(0,1fr) auto}.import-review-item fieldset{grid-column:1/-1}.import-review-item>label{grid-column:1/-1}}
 
 /* SBauAkte 0.28–0.33: Fotoberichte, Stapelauswahl und mobile Werkzeugleisten */
 .photo-batch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border:1px solid var(--border,#64748b);border-radius:10px;margin:10px 0;background:var(--surface,#182334);color:inherit}
@@ -867,3 +866,30 @@ select option,select optgroup{
  .asbuilt .drawing-controls{gap:6px 12px}
  .app-header.has-project .menus button:not(.menu-areas){justify-content:center!important}
 }
+
+.area-heading,.dash-area-heading{display:flex;align-items:center;gap:8px}
+.area-heading svg,.dash-area-heading svg{flex:none;color:var(--accent)}
+.planbar .area-heading,.drawing-controls .area-heading{font-size:1rem;margin:0 12px 0 0}
+.planbar .area-heading{white-space:nowrap}
+.evidence-check{flex-direction:column;align-items:flex-start}
+.evidence-check label,.evidence-applicability label{display:flex;align-items:center;gap:8px}
+.evidence-applicability{margin-top:8px}
+.evidence-applicability p{margin:8px 0;font-weight:600}
+.evidence-applicability label{margin:5px 0}
+.evidence-applicability input{flex:none}
+.lv-group-total{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.import-review-list{margin:14px 0}
+.import-file-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.import-file-head>div:first-child{min-width:0;flex:1 1 270px;overflow-wrap:anywhere}
+.import-file-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.import-file-actions button,.document-assignment button{padding:8px 10px}
+.import-file-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px;align-items:start}
+.import-file-fields label,.document-assignment{min-width:0}
+.document-assignment{display:grid;justify-items:start;gap:4px;overflow-wrap:anywhere}
+.document-assignment small{color:var(--muted)}
+.doc-dialog-head strong{overflow-wrap:anywhere}
+.program-info-note a{color:var(--link-text)}
+.doc-preview.doc-preview-pdf{display:block;overflow:auto;min-width:0;text-align:center;padding:12px}
+.doc-preview-pdf canvas{max-width:100%;height:auto;background:#fff;margin-inline:auto}
+.document-pdf-pages{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.document-pdf-pages button{padding:7px 10px;background:var(--surface)}

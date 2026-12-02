@@ -1,5 +1,6 @@
+import AreaHeading from './AreaHeading';
 import GuardedDialog,{useConfirmDiscard} from './GuardedDialog';
-import {entryAmount,formatAmount,parseQuantity} from './accountingAmounts';
+import {amountForQuantity,entryAmount,formatAmount,parseQuantity} from './accountingAmounts';
 import {assertDraftRevision,useAccountingDraft} from './accountingDrafts';
 import {lvKind} from './lvKind';
 import {ExportMenu} from './EditorTools';
@@ -13,7 +14,7 @@ import LVPicker from './LVPicker';
 import FieldSketch,{paintSketch} from './FieldSketch';
 import {confirmDialog,notify,showError} from './dialogs';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,ClipboardList,Plus,Upload,Trash2,Search,ChevronDown,ChevronRight,Download,Save,FileText,CheckCircle,Copy,Pencil,X,ArrowRightLeft,Calculator} from 'lucide-react';
+import {Plus,Upload,Trash2,Search,ChevronDown,ChevronRight,Download,Save,FileText,CheckCircle,Copy,Pencil,X,ArrowRightLeft,Calculator} from 'lucide-react';
 import {db,uid,type Category,type LVPosition,type Building,type Part,type Plan,type ConstructionDocument,type Photo,type AccountingSheet,type AccountingEntry,type AccountingDraft,type LVImportRecord} from './db';
 import {parseCSV,parseLVTable,parseGAEB,type LVRow} from './lvImport';
 import {newA4Page,exportA4Canvases} from './printLayout';
@@ -88,6 +89,15 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
  useEffect(()=>{void refresh().then(()=>setLoaded(true)).catch(error=>showError(String(error)))},[projectId,mode]);
  const current=positions.filter(p=>lvKind(p.kind)===kind);const matches=(p:LVPosition)=>[p.oz,p.text,p.longText||''].join(' ').toLowerCase().includes(query.toLowerCase());
  const titleOZs=new Set(current.filter(isHeading).map(title=>normalizedOZ(title.oz)));
+ const headingTotals=new Map<string,number>();
+ if(mode==='lv'){
+  for(const item of current){
+   if(isHeading(item)||item.archived)continue;
+   const cents=amountForQuantity(item.contractQty,item.unitPrice);
+   if(cents===undefined)continue;
+   for(const parent of parentsOf(item.oz))headingTotals.set(parent,(headingTotals.get(parent)||0)+cents);
+  }
+ }
  const displayed=current.filter(p=>query.trim()?matches(p):
   parentsOf(p.oz).every(parent=>!titleOZs.has(parent)||expandedTitles.includes(parent)));
  const titleExpanded=(p:LVPosition)=>expandedTitles.includes(normalizedOZ(p.oz));
@@ -253,7 +263,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   finally{setSaving(false)}
  };
 
- const matchesScope=(d:{buildingId?:string;partId:string;partIds?:string[]},bids:string[],pids:string[])=>{const effective=new Set([...pids,...parts.filter(p=>bids.includes(p.buildingId||'')).map(p=>p.id)]);return (!!d.buildingId&&bids.includes(d.buildingId))||[d.partId,...(d.partIds||[])].some(id=>effective.has(id))};
+ const matchesScope=(d:{buildingId?:string;buildingIds?:string[];partId:string;partIds?:string[]},bids:string[],pids:string[])=>{const effective=new Set([...pids,...parts.filter(p=>bids.includes(p.buildingId||'')).map(p=>p.id)]);return [...(d.buildingIds||[]),...(d.buildingId?[d.buildingId]:[])].some(id=>bids.includes(id)||parts.some(part=>effective.has(part.id)&&part.buildingId===id))||[d.partId,...(d.partIds||[])].some(id=>effective.has(id))};
  const updateScope=(bids:string[],pids:string[])=>setEditing(old=>old?{...old,buildingIds:bids,partIds:pids,documentIds:old.documentIds.filter(id=>docs.some(d=>d.id===id&&matchesScope(d,bids,pids))),photoIds:old.photoIds.filter(id=>photos.some(p=>p.id===id&&matchesScope(p,bids,pids)))}:old);
  const scopeNames=(e:AccountingEntry)=>[...(e.buildingIds||[]).map(id=>buildings.find(b=>b.id===id)?.name||id),...e.partIds.map(id=>parts.find(p=>p.id===id)?.name||id)].join(', ');
  const saveEntry=async()=>{if(!editing||saving)return;if(!position(editing.positionId)||isHeading(position(editing.positionId)!)){showError('Bitte eine gültige LV-Position auswählen.');return}setSaving(true);try{await persistEntry(editing);setSheetId(editing.sheetId);setEditing(null);notify('Leistung erfolgreich gespeichert.');await refresh()}catch(err){showError('Speichern fehlgeschlagen: '+String(err))}finally{setSaving(false)}};
@@ -331,7 +341,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  }catch(e){showError((asZip?'ZIP: ':'PDF: ')+String(e))}finally{setBusy(false)}};
  const exportJSON=()=>{if(!currentSheet)return;downloadBlob(new Blob([JSON.stringify({format:'sbau.akte-0.38',sheet:currentSheet,entries:sheetEntries,positions:positions.filter(p=>sheetEntries.some(e=>e.positionId===p.id))},null,2)],{type:'application/json'}),`Abrechnungszettel_${currentSheet.id}.json`)};
  return <section className="section accounting-v038">
- {mode==='lv'?<><div className="accounting-heading"><div><h2><BookOpen size={22}/> Leistungsverzeichnis</h2><p>Schreibgeschützte Vertragsgrundlage. Hauptvertrag und Nachträge getrennt importieren, durchsuchen und ersetzen.</p></div></div>
+ {mode==='lv'?<><div className="accounting-heading"><div><AreaHeading area="Leistungsverzeichnis"/><p>Schreibgeschützte Vertragsgrundlage. Hauptvertrag und Nachträge getrennt importieren, durchsuchen und ersetzen.</p></div></div>
  <div className="billing-actions"><button className={kind==='Vertrag'?'primary':''} onClick={()=>{setKind('Vertrag');setExpandedTitles([]);setQuery('')}}>Hauptvertrag</button><button className={kind==='Nachtrag'?'primary':''} onClick={()=>{setKind('Nachtrag');setExpandedTitles([]);setQuery('')}}>Nachträge (99.*)</button><label className="accounting-upload"><Upload size={16}/> {busy?'Einlesen …':'LV importieren / ersetzen'}<input type="file" accept=".ribx81,.x81,.x83,.x84,.xml,.xlsx,.csv" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void previewFile(f);e.target.value=''}}/></label><button className="danger" onClick={()=>void removeLV()}><Trash2 size={16}/> LV löschen</button></div>
  <p className="accounting-meta">{imports.filter(i=>i.kind===kind).sort((a,b)=>b.created-a.created).slice(0,1).map(i=>`Letzter Import: ${i.fileName} · ${new Date(i.created).toLocaleString('de-DE')}`)[0]||'Noch kein Import'} · {current.filter(p=>!isHeading(p)&&!p.archived).length} Positionen</p>
  <label className="accounting-search"><Search size={17}/><input placeholder="OZ, Kurztext oder Langtext durchsuchen …" value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -347,10 +357,11 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
      <strong className="lv-row-oz">{p.oz}</strong>
      <span>{p.text}</span>
     </span>
-    {(!heading||p.archived)&&<span className="lv-row-details">
+    <span className="lv-row-details">
+     {heading&&<strong className="lv-group-total" title="Summe der Positionsgesamtpreise netto">{formatAmount(headingTotals.get(normalizedOZ(p.oz))||0)}</strong>}
      {!heading&&<small>{p.contractQty} {p.unit} · EP {fmt(p.unitPrice)} €</small>}
      {p.archived&&<em>Archiviert</em>}
-    </span>}
+    </span>
    </button>
    {selected===p.id&&!heading&&<div className="accounting-detail">
     <strong>Langtext</strong><p>{p.longText||'Kein Langtext vorhanden'}</p><p>Vertragssumme Position: {fmt(p.contractQty*p.unitPrice)} € netto</p>
@@ -359,7 +370,7 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   </div>;
  })}{!displayed.length&&<p>Keine passenden Positionen vorhanden.</p>}</div>
  {preview&&<div className="accounting-preview"><h3>Importvorschau: {preview.file}</h3><p>{preview.rows.filter(r=>r.rowType==='Position').length} Positionen · {preview.rows.filter(r=>r.rowType!=='Position').length} Titel/Untertitel · {preview.warnings.length} Hinweise</p>{preview.warnings.length>0&&<button type="button" onClick={()=>notify(preview.warnings.join('\n'))}>Importhinweise anzeigen</button>}<p><strong>Ersetzen:</strong> Bestehende OZ bleiben mit ihren Leistungsmeldungen verknüpft. Entfernte, noch referenzierte Positionen werden archiviert.</p><button onClick={()=>void closeImportPreview()}>Abbrechen</button><button className="primary" disabled={busy} onClick={()=>void applyImport()}><CheckCircle size={16}/> Import bestätigen</button></div>}
- </>:<><div className="accounting-heading"><div><h2><ClipboardList size={22}/> Abrechnungsvorbereitung</h2><p>Fortlaufender Abrechnungszettel als Zuarbeit für iTWO – keine Abschlagsrechnung.</p></div></div>
+ </>:<><div className="accounting-heading"><div><AreaHeading area="Abrechnung">Abrechnungsvorbereitung</AreaHeading><p>Fortlaufender Abrechnungszettel als Zuarbeit für iTWO – keine Abschlagsrechnung.</p></div></div>
  <div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>Abrechnungszettel</h3><p>Zeitraum auswählen, Leistungen erfassen und zur Abrechnung übergeben.</p></div><button className="primary" onClick={()=>{if(showNewSheet)void closeNewSheet();else setShowNewSheet(true)}}><Plus size={16}/> Neuer Zettel</button></div>
  <div className="accounting-sheet-select"><label>Aktiver Abrechnungszettel<select value={currentSheet?.id||''} onChange={e=>setSheetId(e.target.value)}><option value="">Abrechnungszettel auswählen</option>{sheets.map(s=><option key={s.id} value={s.id}>{s.name} ({dateDE(s.from)}–{dateDE(s.to)})</option>)}</select></label><span>{sheets.length} Zettel im Projekt</span></div>
  {showNewSheet&&<div className="accounting-new-sheet"><label>Bezeichnung<input placeholder="z. B. Abrechnung November 2026" value={sheetName} onChange={e=>setSheetName(e.target.value)}/></label><label>Von<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Bis<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="primary" disabled={choosingTarget} onClick={()=>void createSheet()}><Plus size={16}/> Anlegen</button></div>}

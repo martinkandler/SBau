@@ -1,7 +1,9 @@
+import AreaHeading from './AreaHeading';
+import {documentBuildingIds} from './documentLinks';
 import {notify} from './dialogs';
 
 import { useEffect, useState } from 'react';
-import { Download, FileText, FolderArchive } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import {
   db,
   type Project,
@@ -164,14 +166,14 @@ export default function DocumentationExport({
 
   const chosenDocs = documents.filter(
     d =>
-      selectedParts.some(
+      scope === 'project' || selectedParts.some(
         p =>
           d.partId === p.id ||
           d.partIds?.includes(p.id)
       ) ||
       (
         scope !== 'part' &&
-        selectedBuildingIds.includes(d.buildingId || '')
+        documentBuildingIds(d).some(id=>selectedBuildingIds.includes(id))
       )
   );
 
@@ -288,7 +290,7 @@ export default function DocumentationExport({
     <section className="section">
       <div className="workspace-heading">
         <div>
-          <h2><FolderArchive size={22} /> Gesamtdokumentation</h2>
+          <AreaHeading area="Gesamtdokumentation"/>
           <p>
             Deckblatt, Inhaltsverzeichnis, Fotodokumentation und vorhandene PDF-/Bildnachweise
             zu einem PDF zusammenstellen. Nicht darstellbare Originalformate werden als Anlage ausgewiesen.

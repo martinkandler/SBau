@@ -1,6 +1,7 @@
 import type {Table} from 'dexie';
 import {isCoverView} from './projectCover';
-import {db,projectDataTables as tables,type Project} from './db';
+import {legacyDocumentKindsInitialized} from './DocumentKindSettings';
+import {db,projectDataTables as tables,type AppCategory,type Project} from './db';
 
 const FORMAT='sbau.akte-0.40.5';
 const legacyFormats=new Set(['0.10','0.12','0.13','0.14','0.15','0.17','0.19','0.21','0.23','0.25','0.36'].map(version=>'sbau.akte-'+version));
@@ -65,14 +66,18 @@ function decodeMedia(name:TableName,row:BackupRow,legacy:boolean){
 }
 
 export async function exportProjectBackup(projectId:string){
- const [project,rows]=await db.transaction('r',[db.projects,...tables.map(projectTable)],async()=>{
+ const [project,rows,globalCategories]=await db.transaction('r',[db.projects,...tables.map(projectTable)],async()=>{
   const project=await db.projects.get(projectId);
-  return [project,await Promise.all(tables.map(name=>projectTable(name).where('projectId').equals(projectId).toArray()))] as const;
+  return [project,await Promise.all(tables.map(name=>projectTable(name).where('projectId').equals(projectId).toArray())),await db.appCategories.where('scope').equals('global').toArray()] as const;
  });
  if(!project)throw Error('Projekt ist nicht verfügbar.');
  const encoded=await Promise.all(tables.map(async(name,index)=>[name,await encodeRows(name,rows[index])] as const));
  const cover=project.coverImage instanceof Blob?{type:project.coverImage.type,base64:await readBase64(project.coverImage)}:undefined;
- return {project,file:new Blob([JSON.stringify({format:FORMAT,project:{...project,coverImage:cover},...Object.fromEntries(encoded)})],{type:'application/json'})};
+ const standards=new Map(globalCategories.map(category=>[category.id,category]));
+ for(const category of project.categoryStandards||[])standards.set(category.id,category);
+ const savedProject={...project,coverImage:cover,coverRemoved:!cover&&'coverImage' in project?true:undefined,categoryStandards:[...standards.values()],
+  documentKindsInitialized:project.documentKindsInitialized||legacyDocumentKindsInitialized(projectId)||undefined};
+ return {project,file:new Blob([JSON.stringify({format:FORMAT,project:savedProject,...Object.fromEntries(encoded)})],{type:'application/json'})};
 }
 
 export async function readProjectBackup(file:File){
@@ -81,9 +86,19 @@ export async function readProjectBackup(file:File){
    typeof data.project.name!=='string'||!Array.isArray(data.plans))throw Error('Ungültiges Sicherungsformat.');
  const legacy=legacyFormats.has(data.format);
  if(!legacy&&data.format!==FORMAT)throw Error('Sicherungsversion wird nicht unterstützt.');
- const {coverImage,coverView,...projectData}=data.project;
+ const {coverImage,coverRemoved,coverView,categoryStandards,documentKindsInitialized,...projectData}=data.project;
  const project=projectData as Project;
- if(coverImage!==undefined){
+ if(documentKindsInitialized===true)project.documentKindsInitialized=true;
+ if(categoryStandards!==undefined){
+  if(!Array.isArray(categoryStandards)||categoryStandards.some(category=>!isRecord(category)||category.scope!=='global'||
+    typeof category.id!=='string'||typeof category.name!=='string'||!['component','plan','quality'].includes(String(category.system))||
+    typeof category.active!=='boolean'||typeof category.sortOrder!=='number'||category.projectId!==undefined)){
+   throw Error('Ungültige Standardkategorien in der Projektsicherung.');
+  }
+  project.categoryStandards=categoryStandards as AppCategory[];
+ }
+ if(coverRemoved===true&&coverImage===undefined)project.coverImage=undefined;
+ else if(coverImage!==undefined){
   if(!isRecord(coverImage)||typeof coverImage.type!=='string'||!/^image\/(jpeg|png|webp)$/.test(coverImage.type)||typeof coverImage.base64!=='string'){
    throw Error('Ungültiges Projekt-Titelbild in der Sicherung.');
   }
