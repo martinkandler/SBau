@@ -1,4 +1,10 @@
-# 0.41.1 – Projektabgleich per Datei und Bedienung auf dem iPad
+# 0.41.2 – Mehr Platz für Pläne
+
+- Die Hauptwerkzeuge des Planviewers stehen bei Tabletbreite neben der Planauswahl. Einpassen ist über das Symbol erreichbar.
+- Die Bestandsplanung zeigt den Zoom bei den Zeicheneinstellungen. Die seitliche Änderungsliste ist einklappbar und ihre Aktionen sind linksbündig.
+- Eingabedialoge vergleichen den aktuellen Inhalt mit dem Zustand beim Öffnen. Bei offenen Änderungen erscheint beim Schließen eine gemeinsame Rückfrage. Auswahlmenüs lassen sich direkt schließen.
+
+## 0.41.1 – Projektabgleich per Datei und Bedienung auf dem iPad
 
 - **Projekt öffnen** bündelt auf der Startseite Projektpakete, den lokalen Projektordner, OneDrive und die bisherige JSON-Sicherung. Der lokale Ordner wird in Browsern mit Ordnerzugriff angeboten.
 - Ein vollständiges Projektpaket überträgt den Ausgangsstand. Danach enthalten Änderungsdateien nur geänderte Datensätze, Löschungen und neu benötigte Originaldateien. Abweichende Änderungen an demselben Datensatz werden zur Auswahl angezeigt.
