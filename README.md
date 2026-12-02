@@ -1,4 +1,21 @@
-# 0.41.0 – Projektsicherung und Geräteabgleich
+# 0.41.1 – Projektabgleich per Datei und Bedienung auf dem iPad
+
+- **Projekt öffnen** bündelt auf der Startseite Projektpakete, den lokalen Projektordner, OneDrive und die bisherige JSON-Sicherung. Der lokale Ordner wird in Browsern mit Ordnerzugriff angeboten.
+- Ein vollständiges Projektpaket überträgt den Ausgangsstand. Danach enthalten Änderungsdateien nur geänderte Datensätze, Löschungen und neu benötigte Originaldateien. Abweichende Änderungen an demselben Datensatz werden zur Auswahl angezeigt.
+- Projektkarten zeigen den letzten Datei- oder Ordnerabgleich und offene Konflikte. Der lokale Ordnerstatus beschreibt die letzte Aktion der App am Ordner.
+- Der Planviewer bündelt Markierungswerkzeuge sowie Anzeige und Filter in zwei einklappbaren Gruppen. Beim Wechsel in die Bauteilakte bleiben die Gruppen zusammen mit dem Planausschnitt erhalten.
+- Dokumentimport, Fotofilter und Nachweisstatus sind übersichtlicher angeordnet. Das Titelbild blendet weicher aus. Im Bereichsmenü heißt der Eintrag „Leistungsverzeichnis“.
+
+## Projekt zwischen Laptop und iPad abgleichen
+
+1. Im vorhandenen Projekt unter **Projekteinstellungen → Projektsicherung und Abgleich** ein **Vollständiges Projektpaket** erstellen und in OneDrive ablegen.
+2. Auf dem iPad in sbau.akte **Projekt öffnen → Projektpaket oder Änderungsdatei** wählen. Das Ausgangspaket in der Dateien-App unter **OneDrive** auswählen. OneDrive muss dort als Speicherort eingerichtet sein. Das iPad legt eine lokale Projektkopie an.
+3. Nach der Arbeit unter **Projekteinstellungen → Projektsicherung und Abgleich** eine **Änderungsdatei erstellen** und in OneDrive ablegen. Auf dem anderen Gerät **Änderungsdatei übernehmen** wählen. Mehrere Dateien in ihrer Erstellungsreihenfolge übernehmen.
+4. Bearbeitungen auf dem zweiten Gerät auf dieselbe Weise zurückgeben. Unabhängige Änderungen führt die App zusammen. Bei abweichenden Änderungen am selben Datensatz zeigt sie beide Fassungen zur Auswahl.
+
+Das ist ein manueller Abgleich mit der Dateien-App. Für diesen Weg ist keine eigene Microsoft-Entra-App erforderlich. OneDrive übernimmt den Transport der abgelegten Dateien. Die automatische Ordnerverbindung auf dem PC und die optionale direkte OneDrive-Anbindung bleiben verfügbar.
+
+## 0.41.0 – Projektsicherung und Geräteabgleich
 
 - Projektordner auf dem Desktop verbinden und auf weiteren Geräten öffnen. Der Abgleich speichert neue Dateien je Inhalt einmal und schreibt pro Projektstand nur geänderte Datensätze.
 - Änderungen an unterschiedlichen Datensätzen werden zusammengeführt. Bei Änderungen am selben Datensatz lässt sich die gewünschte Fassung auswählen.
@@ -10,12 +27,12 @@
 
 1. Innerhalb des lokal synchronisierten OneDrive einen eigenen Ordner für das Projekt anlegen.
 2. Projekt in sbau.akte öffnen und unter **Projekteinstellungen → Projektsicherung und Abgleich** den lokalen Ordner verbinden. Die App legt darin `sbau-akte-sync-v1` an.
-3. Auf einem anderen Gerät den Ordner über **Projektordner öffnen** auswählen. Für weitere Abgleiche im Projekt **Jetzt abgleichen** verwenden. Bei lokaler Ordnerverbindung den Dateiabgleich von OneDrive abwarten, bevor das zweite Gerät den Ordner einliest.
+3. Auf einem anderen Gerät den Ordner über **Projekt öffnen → Lokalen Projektordner öffnen** auswählen. Für weitere Abgleiche im Projekt **Jetzt abgleichen** verwenden. Bei lokaler Ordnerverbindung den Dateiabgleich von OneDrive abwarten, bevor das zweite Gerät den Ordner einliest.
 4. Zum Bearbeiten durch mehrere Personen denselben Ordner für die jeweiligen Konten zum Bearbeiten freigeben. Änderungen am selben Datensatz werden zur Auswahl angezeigt. Bei doppelt vergebenen Feldaufmaßnummern erhält die zweite Leistung die nächste freie Nummer. Bei unvollständig synchronisierten Dateien bleibt der vorhandene lokale Projektstand erhalten.
 
 Die Web-App speichert die laufende Arbeit weiterhin lokal in IndexedDB. Der Projektabgleich startet per Schaltfläche. Beim ersten Öffnen wird eine vollständige lokale Projektkopie angelegt. Bei späteren Abgleichen werden vorhandene Medien wiederverwendet. Der OneDrive-Ordner enthält die getrennten Originaldateien und den Änderungsverlauf. Der Projektordner sollte pro Projekt getrennt geführt und als Ganzes behandelt werden.
 
-### Direkte OneDrive-Verbindung für iPad und andere Geräte
+### Optionale direkte OneDrive-Verbindung
 
 Die Firmen-IT registriert eine **Single-Page Application** im eigenen Microsoft-Entra-Mandanten. Als SPA-Umleitungsadresse wird die genaue veröffentlichte URL von `microsoft-auth.html` eingetragen, beispielsweise `https://<host>/<repository>/microsoft-auth.html`. Die App verwendet delegierte Microsoft-Graph-Berechtigungen. Für den gewählten Ordner gelten zusätzlich die Freigaberechte des angemeldeten Kontos.
 
@@ -271,7 +288,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.0 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.1 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

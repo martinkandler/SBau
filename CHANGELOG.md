@@ -1,4 +1,12 @@
-# 0.41.0 – Projektsicherung und Geräteabgleich
+# 0.41.1 – Projektabgleich per Datei und Bedienung auf dem iPad
+
+- **Projekt öffnen** bündelt auf der Startseite Projektpakete, den lokalen Projektordner, OneDrive und die bisherige JSON-Sicherung. Der lokale Ordner wird in Browsern mit Ordnerzugriff angeboten.
+- Ein vollständiges Projektpaket überträgt den Ausgangsstand. Danach enthalten Änderungsdateien nur geänderte Datensätze, Löschungen und neu benötigte Originaldateien. Abweichende Änderungen an demselben Datensatz werden zur Auswahl angezeigt.
+- Projektkarten zeigen den letzten Datei- oder Ordnerabgleich und offene Konflikte. Der lokale Ordnerstatus beschreibt die letzte Aktion der App am Ordner.
+- Der Planviewer bündelt Markierungswerkzeuge sowie Anzeige und Filter in zwei einklappbaren Gruppen. Beim Wechsel in die Bauteilakte bleiben die Gruppen zusammen mit dem Planausschnitt erhalten.
+- Dokumentimport, Fotofilter und Nachweisstatus sind übersichtlicher angeordnet. Das Titelbild blendet weicher aus. Im Bereichsmenü heißt der Eintrag „Leistungsverzeichnis“.
+
+## 0.41.0 – Projektsicherung und Geräteabgleich
 
 - Projektordner auf dem Desktop verbinden und auf weiteren Geräten öffnen. Der Abgleich speichert neue Dateien je Inhalt einmal und schreibt pro Projektstand nur geänderte Datensätze.
 - Änderungen an unterschiedlichen Datensätzen werden zusammengeführt. Bei Änderungen am selben Datensatz lässt sich die gewünschte Fassung auswählen.
