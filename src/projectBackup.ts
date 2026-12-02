@@ -65,18 +65,27 @@ function decodeMedia(name:TableName,row:BackupRow,legacy:boolean){
  return decoded;
 }
 
-export async function exportProjectBackup(projectId:string){
+export async function readStoredProject(projectId:string){
  const [project,rows,globalCategories]=await db.transaction('r',[db.projects,...tables.map(projectTable)],async()=>{
   const project=await db.projects.get(projectId);
   return [project,await Promise.all(tables.map(name=>projectTable(name).where('projectId').equals(projectId).toArray())),await db.appCategories.where('scope').equals('global').toArray()] as const;
  });
- if(!project)throw Error('Projekt ist nicht verfügbar.');
- const encoded=await Promise.all(tables.map(async(name,index)=>[name,await encodeRows(name,rows[index])] as const));
- const cover=project.coverImage instanceof Blob?{type:project.coverImage.type,base64:await readBase64(project.coverImage)}:undefined;
+ if(!project)return;
  const standards=new Map(globalCategories.map(category=>[category.id,category]));
  for(const category of project.categoryStandards||[])standards.set(category.id,category);
- const savedProject={...project,coverImage:cover,coverRemoved:!cover&&'coverImage' in project?true:undefined,categoryStandards:[...standards.values()],
-  documentKindsInitialized:project.documentKindsInitialized||legacyDocumentKindsInitialized(projectId)||undefined};
+ return {
+  project,rows,categoryStandards:[...standards.values()],
+  documentKindsInitialized:project.documentKindsInitialized||legacyDocumentKindsInitialized(projectId)||undefined
+ };
+}
+
+export async function exportProjectBackup(projectId:string){
+ const stored=await readStoredProject(projectId);
+ if(!stored)throw Error('Projekt ist nicht verfügbar.');
+ const {project,rows,categoryStandards,documentKindsInitialized}=stored;
+ const encoded=await Promise.all(tables.map(async(name,index)=>[name,await encodeRows(name,rows[index])] as const));
+ const cover=project.coverImage instanceof Blob?{type:project.coverImage.type,base64:await readBase64(project.coverImage)}:undefined;
+ const savedProject={...project,coverImage:cover,coverRemoved:!cover&&'coverImage' in project?true:undefined,categoryStandards,documentKindsInitialized};
  return {project,file:new Blob([JSON.stringify({format:FORMAT,project:savedProject,...Object.fromEntries(encoded)})],{type:'application/json'})};
 }
 

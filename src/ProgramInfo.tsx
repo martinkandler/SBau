@@ -12,7 +12,7 @@ const modules=[
  ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht mit Deckblatt und Inhaltsverzeichnis exportieren.'],
  ['Leistungsverzeichnis','Hauptvertrag und Nachträge aus GAEB/RIBX81, Excel oder CSV importieren. Titelsummen einsehen und Leistungen direkt aus einer Position erfassen.'],
  ['Abrechnungsvorbereitung für iTWO','Leistungen und Feldaufmaße mit Anlagen erfassen, Nettobeträge prüfen und Abrechnungszettel als PDF oder ZIP exportieren.'],
- ['Projektsicherung','Projektdaten und gespeicherte Dateien lokal im Browser verwalten, gemeinsam exportieren und aus der Sicherungsdatei wiederherstellen.'],
+ ['Projektsicherung und Abgleich','Vollständige Sicherungen exportieren und importieren. Über einen verbundenen Projektordner geänderte Datensätze und neue Dateien zwischen Geräten abgleichen.'],
 ];
 
 export default function ProgramInfo(){
@@ -22,14 +22,14 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Dokumentvorschau beim Import, „Nicht zutreffend“ bei Nachweisen, LV-Titelsummen und vollständigere Projektsicherung.</p>
+   <p>Inkrementeller Projektabgleich über einen lokalen OneDrive-Ordner. Direktzugriff auf OneDrive nach Einrichtung durch die Firmen-IT.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>
   )}</div>
   <div className="program-info-note">
    <strong>Hinweis</strong>
-   <p>sbau.akte ersetzt keine fachliche Prüfung von Aufmaßen, Nachweisen oder Abrechnungen. Eine zentrale Mehrbenutzer-Synchronisierung ist derzeit nicht Bestandteil der Anwendung.</p>
+   <p>sbau.akte ersetzt keine fachliche Prüfung von Aufmaßen, Nachweisen oder Abrechnungen.</p>
    <p>sbau.akte wurde mit Unterstützung von künstlicher Intelligenz entwickelt und ist ausschließlich zur internen Nutzung durch Mitarbeitende der Sächsischen Bau GmbH bestimmt. Bei Fragen oder Problemen schreib bitte an <a href="mailto:MKandler@saechsische-bau.de">MKandler@saechsische-bau.de</a>.</p>
   </div>
  </section>;

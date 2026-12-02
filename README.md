@@ -1,4 +1,36 @@
-# 0.40.20 – Nachweise, Dokumentimport und Projektsicherung
+# 0.41.0 – Projektsicherung und Geräteabgleich
+
+- Projektordner auf dem Desktop verbinden und auf weiteren Geräten öffnen. Der Abgleich speichert neue Dateien je Inhalt einmal und schreibt pro Projektstand nur geänderte Datensätze.
+- Änderungen an unterschiedlichen Datensätzen werden zusammengeführt. Bei Änderungen am selben Datensatz lässt sich die gewünschte Fassung auswählen.
+- Die bisherige vollständige JSON-Sicherung bleibt verfügbar. Der direkte OneDrive-Zugriff kann über eine Microsoft-Entra-App eingerichtet werden.
+
+## Projektordner abgleichen
+
+### Windows-Pilot
+
+1. Innerhalb des lokal synchronisierten OneDrive einen eigenen Ordner für das Projekt anlegen.
+2. Projekt in sbau.akte öffnen und unter **Projekteinstellungen → Projektsicherung und Abgleich** den lokalen Ordner verbinden. Die App legt darin `sbau-akte-sync-v1` an.
+3. Auf einem anderen Gerät den Ordner über **Projektordner öffnen** auswählen. Für weitere Abgleiche im Projekt **Jetzt abgleichen** verwenden. Bei lokaler Ordnerverbindung den Dateiabgleich von OneDrive abwarten, bevor das zweite Gerät den Ordner einliest.
+4. Zum Bearbeiten durch mehrere Personen denselben Ordner für die jeweiligen Konten zum Bearbeiten freigeben. Änderungen am selben Datensatz werden zur Auswahl angezeigt. Bei doppelt vergebenen Feldaufmaßnummern erhält die zweite Leistung die nächste freie Nummer. Bei unvollständig synchronisierten Dateien bleibt der vorhandene lokale Projektstand erhalten.
+
+Die Web-App speichert die laufende Arbeit weiterhin lokal in IndexedDB. Der Projektabgleich startet per Schaltfläche. Beim ersten Öffnen wird eine vollständige lokale Projektkopie angelegt. Bei späteren Abgleichen werden vorhandene Medien wiederverwendet. Der OneDrive-Ordner enthält die getrennten Originaldateien und den Änderungsverlauf. Der Projektordner sollte pro Projekt getrennt geführt und als Ganzes behandelt werden.
+
+### Direkte OneDrive-Verbindung für iPad und andere Geräte
+
+Die Firmen-IT registriert eine **Single-Page Application** im eigenen Microsoft-Entra-Mandanten. Als SPA-Umleitungsadresse wird die genaue veröffentlichte URL von `microsoft-auth.html` eingetragen, beispielsweise `https://<host>/<repository>/microsoft-auth.html`. Die App verwendet delegierte Microsoft-Graph-Berechtigungen. Für den gewählten Ordner gelten zusätzlich die Freigaberechte des angemeldeten Kontos.
+
+| Build-Variable | Wert |
+|---|---|
+| `VITE_MS_TENANT_ID` | Verzeichnis-ID des Firmenmandanten |
+| `VITE_MS_CLIENT_ID` | Anwendungs-ID der SPA |
+| `VITE_MS_GRAPH_SCOPE` | Standard `Files.ReadWrite`. `Files.ReadWrite.All` nur setzen, wenn die IT dies für den Zugriff auf geteilte Ordner geprüft und freigegeben hat. |
+
+Für GitHub Pages werden diese Werte als Repository-Variablen hinterlegt. Lokal lassen sie sich in `.env.local` setzen. Die App braucht kein Client-Secret. Nach der Firmenanmeldung kann ein dienstlicher Freigabelink mit **OneDrive verbinden** oder **Aus OneDrive öffnen** ausgewählt werden. Die Microsoft-Anmeldung und die Berechtigungen müssen im Firmenmandanten geprüft werden.
+
+- [Microsoft Learn – Microsoft-Anmeldung und SPA-Umleitungsseite](https://learn.microsoft.com/en-us/entra/msal/javascript/browser/login-user)
+- [Microsoft Learn – Microsoft Graph und geteilte Dateien bzw. Ordner](https://learn.microsoft.com/en-us/graph/api/shares-get?view=graph-rest-1.0)
+
+## 0.40.20 – Nachweise, Dokumentimport und Projektsicherung
 
 - Nachweisarten lassen sich pro Bauteil als „Nicht zutreffend“ markieren. Das gilt für die Auswertung in Bauteilakte, Nachweisübersicht, Dashboard und CSV.
 - Der Dokumentimport zeigt Dateinamen und Dateigröße über den Eingabefeldern. PDF und Bilder können vor dem Speichern geprüft werden. Die Bauwerks- und Bauteilzuordnung verwendet dieselbe durchsuchbare Baumansicht wie die Abrechnung.
@@ -239,7 +271,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.40.20 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.0 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

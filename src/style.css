@@ -893,3 +893,10 @@ select option,select optgroup{
 .doc-preview-pdf canvas{max-width:100%;height:auto;background:#fff;margin-inline:auto}
 .document-pdf-pages{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .document-pdf-pages button{padding:7px 10px;background:var(--surface)}
+
+.project-sync-panel{margin-top:16px}
+.sync-start-actions{display:inline-flex;gap:8px;flex-wrap:wrap;margin:12px 0 0 12px}
+.sync-start-actions button{padding:9px 12px}
+.sync-conflicts fieldset{margin-block:12px;min-width:0;border:1px solid var(--border);border-radius:8px}
+.sync-conflicts label{flex-direction:row;align-items:flex-start;flex-wrap:wrap}
+.sync-conflicts pre{flex:1 0 100%;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:8px;background:var(--surface-inset)}
