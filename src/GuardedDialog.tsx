@@ -1,27 +1,38 @@
 import {useEffect,useRef,type ReactNode} from 'react';
 import {confirmDialog,discardMessage,discardOptions} from './dialogs';
 
-export function useConfirmDiscard(onDiscard:()=>void|Promise<void>,disabled=false,message=discardMessage){
+// Dialog drafts use immutable updates. Binary attachments keep their identity.
+export function sameDraft(a:unknown,b:unknown):boolean{
+ if(Object.is(a,b))return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||a instanceof Blob||b instanceof Blob)return false;
+ const left=Object.entries(a),right=Object.keys(b);
+ return left.length===right.length&&left.every(([key,value])=>Object.hasOwn(b,key)&&sameDraft(value,(b as Record<string,unknown>)[key]));
+}
+
+export function useConfirmDiscard(onDiscard:()=>void|Promise<void>,disabled=false,dirty=false,message=discardMessage){
  const pending=useRef(false);
  return async ()=>{
   if(disabled||pending.current)return;
   pending.current=true;
   try{
-   if(await confirmDialog(message,discardOptions))await onDiscard();
+   if(!dirty||await confirmDialog(message,discardOptions))await onDiscard();
   }finally{pending.current=false}
  };
 }
 
-export default function GuardedDialog({children,onDiscard,className='modalback',disabled,message,backdrop=true}:{
+export default function GuardedDialog({children,onDiscard,className='modalback',disabled,message,value,dirty=false,backdrop=true}:{
  children:(requestClose:()=>void)=>ReactNode;
  onDiscard:()=>void|Promise<void>;
  className?:string;
  disabled?:boolean;
  message?:string;
+ value?:unknown;
+ dirty?:boolean;
  backdrop?:boolean;
 }){
  const frame=useRef<HTMLDivElement>(null);
- const dismiss=useConfirmDiscard(onDiscard,disabled,message);
+ const initial=useRef(value);
+ const dismiss=useConfirmDiscard(onDiscard,disabled,dirty||!sameDraft(initial.current,value),message);
  const close=useRef(dismiss);
  close.current=dismiss;
 

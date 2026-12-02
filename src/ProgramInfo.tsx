@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Projektpakete und Änderungsdateien über die Dateien-App auf dem iPad öffnen. Die Projektliste zeigt den letzten Abgleich und offene Konflikte.</p>
+   <p>Planviewer und Bestandsplanung bieten kompakte Werkzeugleisten. Die Änderungsliste lässt sich einklappen. Beim Schließen von Eingaben fragt sbau.akte nur bei offenen Änderungen nach.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

@@ -15,7 +15,7 @@ export default function BuildingEditor({building,onClose,onSaved}:{building:Buil
   catch(error){notify('Bauwerk konnte nicht gespeichert werden: '+String(error),'error')}
   finally{setSaving(false)}
  };
- return createPortal(<GuardedDialog onDiscard={onClose} disabled={saving}>{requestClose=><form className="modal small" role="dialog" aria-modal="true" aria-label="Bauwerk bearbeiten" onSubmit={event=>{event.preventDefault();void save()}}>
+ return createPortal(<GuardedDialog value={draft} onDiscard={onClose} disabled={saving}>{requestClose=><form className="modal small" role="dialog" aria-modal="true" aria-label="Bauwerk bearbeiten" onSubmit={event=>{event.preventDefault();void save()}}>
   <h2>Bauwerk bearbeiten</h2>
   <label>Bezeichnung<input required value={draft.name} onChange={event=>setDraft({...draft,name:event.target.value})}/></label>
   <label>Kurzbezeichnung (1–5 Zeichen)<input required maxLength={5} value={draft.shortName} onChange={event=>setDraft({...draft,shortName:event.target.value})}/></label>

@@ -962,3 +962,30 @@ select option,select optgroup{
 .photo-workspace .photo-advanced-filters input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
 .photo-workspace .photo-batch{display:flex;align-items:center;flex-wrap:wrap}
 .photo-workspace .photo-batch>*{min-width:0;max-width:100%}
+
+.planbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.planbar .left-tools,.planbar .right-tools{flex:0 1 auto;min-width:0}
+.planbar .right-tools{margin-inline-start:auto}
+.plan-primary-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-primary-tools .vc-group{margin:0;gap:3px;flex:auto}
+.plan-primary-tools button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:6px 8px}
+.plan-primary-tools .vc-pct{font-size:.82rem;text-align:center}
+.viewer-controls:not(:has(.vc-toggles)):not(:has(.vc-group:not([hidden]))){display:none}
+@media(min-width:700px) and (max-width:1100px){
+ .planbar .left-tools select{width:clamp(115px,15vw,190px);min-width:0}
+ .planbar .left-tools button .desktop,.planbar .right-tools .desktop{display:none}
+}
+.asbuilt .drawing-controls{flex-wrap:wrap}
+.asbuilt .drawing-controls .asbuilt-zoom{display:inline-flex;margin-inline-start:auto;gap:5px;padding:0;border:0}
+.asbuilt-body{position:relative}
+.asbuilt-side-toggle{align-self:flex-start;display:grid;place-items:center;min-width:36px;min-height:42px}
+.asbuilt-side[hidden]{display:none}
+.asbuilt-side .asbuilt-group-controls,.asbuilt-side .asbuilt-item>div{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.asbuilt-side :is(.asbuilt-group-controls,.asbuilt-item)>div button,.asbuilt-side .asbuilt-group-controls button,.asbuilt-side .asbuilt-item button{width:100%;min-height:38px;justify-content:flex-start;text-align:left}
+@media(max-width:700px){.asbuilt-side-toggle{align-self:flex-end}.asbuilt-body:has(.asbuilt-side[hidden]) .asbuilt-side-toggle{position:absolute;right:4px;top:4px;z-index:2}}
+
+@media(min-width:700px) and (max-width:940px){
+ .planbar .vc-toggles button span{display:none}
+ .planbar .left-tools,.planbar .vc-toggles,.planbar .vc-zoom{gap:3px}
+ .planbar .plan-primary-tools{gap:4px}
+}

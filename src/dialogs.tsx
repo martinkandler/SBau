@@ -62,7 +62,7 @@ function ConfirmView({request,onClose}:{request:ConfirmRequest;onClose:(value:bo
   const options=confirmDiscard?discardOptions:request.options;
   const showingInput=!!request.input&&!confirmDiscard;
   const dismiss=()=>{
-    if(showingInput){setConfirmDiscard(true);return}
+    if(showingInput&&input!==(request.input?.initial||'')&&!document.querySelector('.modalback')){setConfirmDiscard(true);return}
     if(confirmDiscard){setConfirmDiscard(false);return}
     onClose(false);
   };
