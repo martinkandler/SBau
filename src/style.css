@@ -995,3 +995,9 @@ select option,select optgroup{
 .plan-fullscreen-exit button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 
 .menus button.sync-shortcut{display:grid;place-items:center;justify-content:center!important;width:44px;height:44px;padding:0}
+
+.category-catalog-name>input.category-code{flex:0 0 auto;width:auto;max-width:48%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.category-catalog-name>input:not(.category-code){flex:1}
+@media(max-width:600px){.category-catalog-row:has(.category-code){flex-wrap:wrap}.category-catalog-row:has(.category-code) .category-catalog-actions{margin-inline-start:auto}}
+
+.plan-part-group{display:grid;gap:3px;margin-top:12px}.plan-part-group h3{margin:0 0 3px;font-size:.86rem;color:var(--link-text);overflow-wrap:anywhere}.plan-part-group button{width:100%;text-align:left;justify-content:flex-start}

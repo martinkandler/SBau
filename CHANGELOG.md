@@ -1,4 +1,12 @@
-# 0.41.6 – Sync-Button in der Kopfzeile
+# 0.41.8 – Bauteilliste im Planviewer
+
+Die Bauteile des gewählten Plans sind nach Bauwerk gruppiert. Die Suche berücksichtigt auch das Bauwerk.
+
+## 0.41.7 – Bearbeitbare Kategorienummern
+
+Nummern für Pläne und Qualitätsunterlagen lassen sich bei der Anlage und nachträglich im Projekt festlegen. Das einzeilige Nummernfeld erhält führende Nullen und Punkte.
+
+## 0.41.6 – Sync-Button in der Kopfzeile
 
 Das Sync-Symbol ist zentriert und verwendet das Blau der primären Schaltflächen.
 

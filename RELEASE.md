@@ -1,4 +1,4 @@
-# 0.41.6 – Sync-Button in der Kopfzeile
+# 0.41.8 – Bauteilliste im Planviewer
 
-Das Sync-Symbol ist zentriert und verwendet das Blau der primären Schaltflächen.
+Die Bauteile des gewählten Plans sind nach Bauwerk gruppiert. Die Suche berücksichtigt auch das Bauwerk.
 

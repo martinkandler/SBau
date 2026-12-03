@@ -34,17 +34,17 @@ export async function effectiveCategories(system:CategorySystem,projectId:string
 export async function updateCategory(projectId:string,category:AppCategory,patch:Partial<Pick<AppCategory,'name'|'code'|'color'>>){
  await db.transaction('rw',db.projects,db.appCategories,async()=>{
   const project=await db.projects.get(projectId);
-  if(category.scope==='global'&&project?.categoryStandards){
-   const standards=project.categoryStandards.filter(item=>item.id!==category.id);
+  if(category.scope==='global'&&project&&(project.categoryStandards||'code' in patch)){
+   const standards=(project.categoryStandards||[]).filter(item=>item.id!==category.id);
    await db.projects.update(projectId,{categoryStandards:[...standards,{...category,...patch}]});
   }else await db.appCategories.update(category.id,patch);
  });
 }
-export async function addProjectCategory(system:CategorySystem,projectId:string,name:string,parentId?:string,color?:string){
+export async function addProjectCategory(system:CategorySystem,projectId:string,name:string,parentId?:string,color?:string,code?:string){
  const normalized=name.trim();if(!normalized)throw Error('Bezeichnung erforderlich');
  const all=await effectiveCategories(system,projectId);
  if(all.some(c=>c.parentId===parentId&&c.name.toLocaleLowerCase('de')===normalized.toLocaleLowerCase('de')))throw Error('Kategorie existiert bereits');
- const item:AppCategory={id:uid(),system,scope:'project',projectId,name:normalized,parentId,color,sortOrder:Date.now(),active:true};
+ const item:AppCategory={id:uid(),system,scope:'project',projectId,name:normalized,parentId,color,code:code?.trim()||undefined,sortOrder:Date.now(),active:true};
  await db.appCategories.add(item);if(system==='component')await db.categories.add({id:item.id,projectId,name:normalized,color:color||'#89939e',order:Date.now()});return item;
 }
 export async function setProjectCategoryHidden(projectId:string,categoryId:string,hidden:boolean){
