@@ -17,7 +17,7 @@ type Assignment={partIds:string[];buildingIds:string[]};
 type ImportFile=Assignment&{id:string;file:File;kind:string;archiveCategoryId:string};
 const emptyAssignment:Assignment={partIds:[],buildingIds:[]};
 
-export default function DocumentWorkspace({projectId,parts,buildings,initialPartId='',onCountChange}:{projectId:string;parts:Part[];buildings:Building[];initialPartId?:string;onCountChange?:()=>void}){
+export default function DocumentWorkspace({projectId,parts,buildings,initialDocument,initialPartId='',onCountChange}:{initialDocument?:ConstructionDocument;projectId:string;parts:Part[];buildings:Building[];initialPartId?:string;onCountChange?:()=>void}){
  const [archiveCategories,setArchiveCategories]=useState<import('./db').AppCategory[]>([]);
  useEffect(()=>{void effectiveCategories('quality',projectId).then(setArchiveCategories)},[projectId]);
  const [kinds,setKinds]=useState<string[]>(defaultKinds);const [pending,setPending]=useState<ImportFile[]>([]),[importing,setImporting]=useState(false);
@@ -25,7 +25,7 @@ export default function DocumentWorkspace({projectId,parts,buildings,initialPart
   !!item.archiveCategoryId||item.buildingIds.length>0||item.kind!==(kinds.includes(suggestKind(item.file.name))?suggestKind(item.file.name):'Sonstiges Dokument')||
   item.partIds.join()!==suggestParts(item.file.name,parts).map(p=>p.id).join()));
  const [marked,setMarked]=useState<string[]>([]),[bulkKind,setBulkKind]=useState(''),[bulkAssignment,setBulkAssignment]=useState<Assignment>(emptyAssignment),[bulkAction,setBulkAction]=useState<'add'|'remove'|'replace'>('add'),[onlyUnassigned,setOnlyUnassigned]=useState(false),[sort,setSort]=useState<'newest'|'oldest'|'name'|'kind'>('newest'),[busy,setBusy]=useState(false);
- const [items,setItems]=useState<ConstructionDocument[]>([]),[search,setSearch]=useState(''),[partFilter,setPartFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[selected,setSelected]=useState<ConstructionDocument|null>(null),[edit,setEdit]=useState<ConstructionDocument|null>(null),[url,setUrl]=useState('');
+ const [items,setItems]=useState<ConstructionDocument[]>([]),[search,setSearch]=useState(''),[partFilter,setPartFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[selected,setSelected]=useState<ConstructionDocument|null>(initialDocument??null),[edit,setEdit]=useState<ConstructionDocument|null>(null),[url,setUrl]=useState('');
  const [picker,setPicker]=useState<{assignment:Assignment;apply:(value:Assignment)=>void}|null>(null);
  const [preview,setPreview]=useState<File|null>(null);
  useEffect(()=>{
@@ -47,7 +47,7 @@ export default function DocumentWorkspace({projectId,parts,buildings,initialPart
    <FolderTree size={16}/> Bauwerke / Bauteile auswählen
   </button><small>{scopeNames(value)}</small></div>;
  const reload=async()=>{setItems(await db.documents.where('projectId').equals(projectId).toArray())};
- useEffect(()=>{void loadDocumentKinds(projectId).then(list=>setKinds(list.filter(k=>!k.archived).map(k=>k.name).sort((a,b)=>a.localeCompare(b,'de'))));reload();setSelected(null);setPartFilter(initialPartId);setMarked([])},[projectId]);
+ useEffect(()=>{void loadDocumentKinds(projectId).then(list=>setKinds(list.filter(k=>!k.archived).map(k=>k.name).sort((a,b)=>a.localeCompare(b,'de'))));reload();setPartFilter(initialPartId);setMarked([])},[projectId]);
  useEffect(()=>{if(!media){setUrl('');return}const u=URL.createObjectURL(media);setUrl(u);return()=>URL.revokeObjectURL(u)},[media]);
  const filtered=useMemo(()=>items.filter(d=>(!partFilter||documentMatchesPart(d,partFilter,parts.find(p=>p.id===partFilter)?.buildingId))&&(!kindFilter||d.kind===kindFilter)&&(!onlyUnassigned||(!documentPartIds(d).length&&!documentBuildingIds(d).length))&&(d.name+' '+d.description+' '+d.kind).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'de'):sort==='kind'?a.kind.localeCompare(b.kind,'de')||a.name.localeCompare(b.name,'de'):sort==='oldest'?a.created-b.created:b.created-a.created),[items,parts,partFilter,kindFilter,search,onlyUnassigned,sort]);
  function suggestKind(name:string){const n=name.toLocaleLowerCase('de');

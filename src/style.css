@@ -1001,3 +1001,7 @@ select option,select optgroup{
 @media(max-width:600px){.category-catalog-row:has(.category-code){flex-wrap:wrap}.category-catalog-row:has(.category-code) .category-catalog-actions{margin-inline-start:auto}}
 
 .plan-part-group{display:grid;gap:3px;margin-top:12px}.plan-part-group h3{margin:0 0 3px;font-size:.86rem;color:var(--link-text);overflow-wrap:anywhere}.plan-part-group button{width:100%;text-align:left;justify-content:flex-start}
+
+.app-header .menus button.sync-shortcut[aria-busy=true]{background:#327dc3;box-shadow:0 0 7px #338de580;opacity:1}
+@keyframes sync-rotation{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){.sync-shortcut[aria-busy=true] svg{animation:sync-rotation 1.4s linear infinite}}

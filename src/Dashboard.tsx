@@ -15,6 +15,7 @@ type Props={
   plans:Plan[];
   photos:Photo[];
   documents:ConstructionDocument[];
+  onOpenRecent:(kind:'photo'|'doc',id:string)=>void;
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
 };
@@ -29,7 +30,7 @@ const plural=(n:number,one:string,many:string)=>n===1?one:many;
 const GAP_AREA:Record<string,string>={photos:'Fotodokumentation',asbuilt:'Bestandsplanung'};
 
 /** Projekt-Dashboard: Überblick über Stand, offene Punkte, Abrechnung und letzte Änderungen. */
-export default function Dashboard({project,parts,buildings,plans,photos,documents,onNavigate,onEdit}:Props){
+export default function Dashboard({project,parts,buildings,plans,photos,documents,onOpenRecent,onNavigate,onEdit}:Props){
   const coverUrl=useCoverUrl(project.coverImage);
   const [extra,setExtra]=useState<Extra|null>(null);
 
@@ -196,7 +197,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       <section className="dash-card" aria-labelledby="dash-h-recent">
         <h2 id="dash-h-recent">Zuletzt hinzugefügt</h2>
         {recent.length?<ul className="dash-list">
-          {recent.map(r=><li key={r.kind+r.id}><button type="button" className="dash-row dash-att" onClick={()=>onNavigate(r.kind==='photo'?'Fotodokumentation':'Qualitätsnachweise')}>
+          {recent.map(r=><li key={r.kind+r.id}><button type="button" className="dash-row dash-att" onClick={()=>onOpenRecent(r.kind,r.id)}>
             <span className="dash-att-icon info" aria-hidden="true">{r.kind==='photo'?<Camera size={17}/>:<FileCheck2 size={17}/>}</span>
             <span className="dash-row-label"><span className="dash-recent-name">{r.name}</span><small>{r.sub} · hinzugefügt am {day(r.created)}</small></span>
             <ChevronRight size={16} aria-hidden="true"/>

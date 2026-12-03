@@ -49,6 +49,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
  const [ready,setReady]=useState(false);
  const [link,setLink]=useState<SyncLink>();
  const [packetReady,setPacketReady]=useState(false);
+ const [syncing,setSyncing]=useState(false);
  const [stage,setStage]=useState('');
  const [decision,setDecision]=useState<Decision|null>(null);
  const running=useRef(false);
@@ -117,6 +118,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
   try{
    const target=await getTarget();
    if(!target)return;
+   setSyncing(true);
    setStage('Projektordner vorbereiten …');
    if(target.kind==='folder')await authorizeFolder(target.folder);
    const store=target.kind==='folder'?localFolderStore(target.folder):graphStore(target.folder);
@@ -139,7 +141,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
    await lock(id||'import',run);
   }catch(error){
    if(!(error instanceof SyncCancelled)&&!(error instanceof DOMException&&error.name==='AbortError'))showError(error instanceof Error?error.message:String(error));
-  }finally{setStage('');running.current=false}
+  }finally{setSyncing(false);setStage('');running.current=false}
  };
  const selectLocal=()=>perform(async()=>({kind:'folder',folder:await chooseFolder()}));
  const selectOneDrive=()=>perform(async()=>{
@@ -152,7 +154,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
 
  const folderName=link?.target.folder.name;
  return <>
-  {projectId&&<button type="button" className="primary sync-shortcut" aria-label="Synchronisieren" title="Mit lokalem Projektordner synchronisieren" disabled={!ready||!!stage} onClick={()=>{
+  {projectId&&<button type="button" className="primary sync-shortcut" aria-busy={syncing} aria-label={syncing?'Synchronisierung läuft':'Synchronisieren'} title="Mit lokalem Projektordner synchronisieren" disabled={!ready||!!stage} onClick={()=>{
    if(link?.target.kind==='folder')void perform(async()=>link.target);
    else if(localSupported)void selectLocal();
    else notify('Für den Abgleich auf diesem Gerät öffne die Projekteinstellungen und wähle unter „Abgleich über Dateien“ eine Änderungsdatei.');

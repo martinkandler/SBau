@@ -1,4 +1,8 @@
-# 0.41.8 – Bauteilliste im Planviewer
+# 0.41.9 – Unterlagen direkt öffnen und Synchronisierung anzeigen
+
+Im Dashboard öffnet „Zuletzt hinzugefügt“ das gewählte Foto oder Dokument. Beim Synchronisieren leuchtet der Button auf und sein Symbol dreht sich. Bei reduzierter Bewegung signalisiert die Farbe den Abgleich.
+
+## 0.41.8 – Bauteilliste im Planviewer
 
 Die Bauteile des gewählten Plans sind nach Bauwerk gruppiert. Die Suche berücksichtigt auch das Bauwerk.
 
@@ -320,7 +324,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.8 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.9 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

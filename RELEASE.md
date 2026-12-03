@@ -1,4 +1,4 @@
-# 0.41.8 – Bauteilliste im Planviewer
+# 0.41.9 – Unterlagen direkt öffnen und Synchronisierung anzeigen
 
-Die Bauteile des gewählten Plans sind nach Bauwerk gruppiert. Die Suche berücksichtigt auch das Bauwerk.
+Im Dashboard öffnet „Zuletzt hinzugefügt“ das gewählte Foto oder Dokument. Beim Synchronisieren leuchtet der Button auf und sein Symbol dreht sich. Bei reduzierter Bewegung signalisiert die Farbe den Abgleich.
 
