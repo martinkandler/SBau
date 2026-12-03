@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Planviewer und Bestandsplanung bieten kompakte Werkzeugleisten. Die Änderungsliste lässt sich einklappen. Beim Schließen von Eingaben fragt sbau.akte nur bei offenen Änderungen nach.</p>
+   <p>Aus der Planverwaltung direkt zur Bestandsplanung wechseln und dort mit zwei Fingern zoomen. Die Vollbildansicht des Planviewers hat eine eigene Schaltfläche zum Schließen.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

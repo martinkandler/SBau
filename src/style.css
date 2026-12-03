@@ -989,3 +989,7 @@ select option,select optgroup{
  .planbar .left-tools,.planbar .vc-toggles,.planbar .vc-zoom{gap:3px}
  .planbar .plan-primary-tools{gap:4px}
 }
+
+.workspace .planstage.max,.app-header.has-project ~ .workspace .planstage.max{inset:0;z-index:30}
+.plan-fullscreen-exit{display:flex;justify-content:flex-end;flex:none;padding:6px 10px;background:var(--surface)}
+.plan-fullscreen-exit button{display:inline-flex;align-items:center;gap:6px;min-height:44px}

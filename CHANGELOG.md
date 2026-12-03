@@ -1,4 +1,10 @@
-# 0.41.2 – Mehr Platz für Pläne
+# 0.41.3 – Navigation und Zwei-Finger-Zoom
+
+- In der Vollbildansicht des Planviewers führt „Vollbild beenden“ zur normalen Ansicht zurück.
+- Die Planverwaltung öffnet den gewählten Plan direkt in der Bestandsplanung.
+- Zwei Finger zoomen und verschieben den Bestandsplan auch bei ausgewähltem Zeichenwerkzeug.
+
+## 0.41.2 – Mehr Platz für Pläne
 
 - Die Hauptwerkzeuge des Planviewers stehen bei Tabletbreite neben der Planauswahl. Einpassen ist über das Symbol erreichbar.
 - Die Bestandsplanung zeigt den Zoom bei den Zeicheneinstellungen. Die seitliche Änderungsliste ist einklappbar und ihre Aktionen sind linksbündig.
