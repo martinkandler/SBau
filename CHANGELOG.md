@@ -1,4 +1,8 @@
-# 0.41.5 – Synchronisieren per Symbol
+# 0.41.6 – Sync-Button in der Kopfzeile
+
+Das Sync-Symbol ist zentriert und verwendet das Blau der primären Schaltflächen.
+
+## 0.41.5 – Synchronisieren per Symbol
 
 Der Button neben „Projekte“ zeigt auf allen Bildschirmgrößen das Synchronisierungssymbol. Beim Überfahren mit der Maus erscheint „Mit lokalem Projektordner synchronisieren“.
 

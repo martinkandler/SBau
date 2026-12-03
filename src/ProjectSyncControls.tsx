@@ -152,7 +152,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
 
  const folderName=link?.target.folder.name;
  return <>
-  {projectId&&<button type="button" className="sync-shortcut" aria-label="Synchronisieren" title="Mit lokalem Projektordner synchronisieren" disabled={!ready||!!stage} onClick={()=>{
+  {projectId&&<button type="button" className="primary sync-shortcut" aria-label="Synchronisieren" title="Mit lokalem Projektordner synchronisieren" disabled={!ready||!!stage} onClick={()=>{
    if(link?.target.kind==='folder')void perform(async()=>link.target);
    else if(localSupported)void selectLocal();
    else notify('Für den Abgleich auf diesem Gerät öffne die Projekteinstellungen und wähle unter „Abgleich über Dateien“ eine Änderungsdatei.');

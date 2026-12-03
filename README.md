@@ -1,4 +1,8 @@
-# 0.41.5 – Synchronisieren per Symbol
+# 0.41.6 – Sync-Button in der Kopfzeile
+
+Das Sync-Symbol ist zentriert und verwendet das Blau der primären Schaltflächen.
+
+## 0.41.5 – Synchronisieren per Symbol
 
 Der Button neben „Projekte“ zeigt auf allen Bildschirmgrößen das Synchronisierungssymbol. Beim Überfahren mit der Maus erscheint „Mit lokalem Projektordner synchronisieren“.
 
@@ -308,7 +312,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.5 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.6 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

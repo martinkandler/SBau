@@ -774,10 +774,10 @@ select option,select optgroup{
  .accounting-sheet-controls,.modal-actions) button{
  min-height:var(--control-height);border-radius:var(--control-radius);padding:8px 12px;line-height:1.25;
 }
-:is(.section,.modal,.asbuilt,.photo-editor-bar) .primary{
+:is(.section,.modal,.asbuilt,.photo-editor-bar) .primary,.app-header .menus button.primary.sync-shortcut{
  background:#2168ad;color:#fff;border-color:#2674c7;
 }
-:is(.section,.modal,.asbuilt,.photo-editor-bar) .primary:hover{background:#19558f}
+:is(.section,.modal,.asbuilt,.photo-editor-bar) .primary:hover,.app-header .menus button.primary.sync-shortcut:hover{background:#19558f}
 :is(.section,.modal,.doc-dialog,.asbuilt,.photo-editor-bar) :is(button,.primary,.tool) svg{flex-shrink:0}
 :is(.section,.modal,.doc-dialog,.asbuilt,.photo-editor-bar) :is(button,.primary,.tool):disabled{opacity:.55}
 .modal-head{align-items:flex-start;gap:12px;margin-bottom:16px}
@@ -994,4 +994,4 @@ select option,select optgroup{
 .plan-fullscreen-exit{display:flex;justify-content:flex-end;flex:none;padding:6px 10px;background:var(--surface)}
 .plan-fullscreen-exit button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 
-.menus .sync-shortcut{width:44px;height:44px;padding:0}
+.menus button.sync-shortcut{display:grid;place-items:center;justify-content:center!important;width:44px;height:44px;padding:0}
