@@ -1,4 +1,12 @@
-# 0.41.3 – Navigation und Zwei-Finger-Zoom
+# 0.41.5 – Synchronisieren per Symbol
+
+Der Button neben „Projekte“ zeigt auf allen Bildschirmgrößen das Synchronisierungssymbol. Beim Überfahren mit der Maus erscheint „Mit lokalem Projektordner synchronisieren“.
+
+## 0.41.4 – Synchronisieren im geöffneten Projekt
+
+Neben „Projekte“ lässt sich der lokale Projektordner direkt synchronisieren. Beim ersten Aufruf wird in unterstützten Browsern der Ordner ausgewählt. In den Projekteinstellungen heißt die Aktion ebenfalls „Synchronisieren“.
+
+## 0.41.3 – Navigation und Zwei-Finger-Zoom
 
 - In der Vollbildansicht des Planviewers führt „Vollbild beenden“ zur normalen Ansicht zurück.
 - Die Planverwaltung öffnet den gewählten Plan direkt in der Bestandsplanung.
@@ -39,7 +47,7 @@ Das ist ein manueller Abgleich mit der Dateien-App. Für diesen Weg ist keine ei
 
 1. Innerhalb des lokal synchronisierten OneDrive einen eigenen Ordner für das Projekt anlegen.
 2. Projekt in sbau.akte öffnen und unter **Projekteinstellungen → Projektsicherung und Abgleich** den lokalen Ordner verbinden. Die App legt darin `sbau-akte-sync-v1` an.
-3. Auf einem anderen Gerät den Ordner über **Projekt öffnen → Lokalen Projektordner öffnen** auswählen. Für weitere Abgleiche im Projekt **Jetzt abgleichen** verwenden. Bei lokaler Ordnerverbindung den Dateiabgleich von OneDrive abwarten, bevor das zweite Gerät den Ordner einliest.
+3. Auf einem anderen Gerät den Ordner über **Projekt öffnen → Lokalen Projektordner öffnen** auswählen. Für weitere Abgleiche im Projekt **Synchronisieren** verwenden. Bei lokaler Ordnerverbindung den Dateiabgleich von OneDrive abwarten, bevor das zweite Gerät den Ordner einliest.
 4. Zum Bearbeiten durch mehrere Personen denselben Ordner für die jeweiligen Konten zum Bearbeiten freigeben. Änderungen am selben Datensatz werden zur Auswahl angezeigt. Bei doppelt vergebenen Feldaufmaßnummern erhält die zweite Leistung die nächste freie Nummer. Bei unvollständig synchronisierten Dateien bleibt der vorhandene lokale Projektstand erhalten.
 
 Die Web-App speichert die laufende Arbeit weiterhin lokal in IndexedDB. Der Projektabgleich startet per Schaltfläche. Beim ersten Öffnen wird eine vollständige lokale Projektkopie angelegt. Bei späteren Abgleichen werden vorhandene Medien wiederverwendet. Der OneDrive-Ordner enthält die getrennten Originaldateien und den Änderungsverlauf. Der Projektordner sollte pro Projekt getrennt geführt und als Ganzes behandelt werden.
@@ -300,7 +308,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.3 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.5 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

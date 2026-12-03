@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Aus der Planverwaltung direkt zur Bestandsplanung wechseln und dort mit zwei Fingern zoomen. Die Vollbildansicht des Planviewers hat eine eigene Schaltfläche zum Schließen.</p>
+   <p>Über „Synchronisieren“ neben „Projekte“ lässt sich der lokale Projektordner auswählen und direkt abgleichen.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

@@ -1,6 +1,4 @@
-# 0.41.3 – Navigation und Zwei-Finger-Zoom
+# 0.41.5 – Synchronisieren per Symbol
 
-- In der Vollbildansicht des Planviewers führt „Vollbild beenden“ zur normalen Ansicht zurück.
-- Die Planverwaltung öffnet den gewählten Plan direkt in der Bestandsplanung.
-- Zwei Finger zoomen und verschieben den Bestandsplan auch bei ausgewähltem Zeichenwerkzeug.
+Der Button neben „Projekte“ zeigt auf allen Bildschirmgrößen das Synchronisierungssymbol. Beim Überfahren mit der Maus erscheint „Mit lokalem Projektordner synchronisieren“.
 

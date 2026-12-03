@@ -1,4 +1,12 @@
-# 0.41.3 – Navigation und Zwei-Finger-Zoom
+# 0.41.5 – Synchronisieren per Symbol
+
+Der Button neben „Projekte“ zeigt auf allen Bildschirmgrößen das Synchronisierungssymbol. Beim Überfahren mit der Maus erscheint „Mit lokalem Projektordner synchronisieren“.
+
+## 0.41.4 – Synchronisieren im geöffneten Projekt
+
+Neben „Projekte“ lässt sich der lokale Projektordner direkt synchronisieren. Beim ersten Aufruf wird in unterstützten Browsern der Ordner ausgewählt. In den Projekteinstellungen heißt die Aktion ebenfalls „Synchronisieren“.
+
+## 0.41.3 – Navigation und Zwei-Finger-Zoom
 
 - In der Vollbildansicht des Planviewers führt „Vollbild beenden“ zur normalen Ansicht zurück.
 - Die Planverwaltung öffnet den gewählten Plan direkt in der Bestandsplanung.

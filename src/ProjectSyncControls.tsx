@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {exportPacket,importPacket,readPacket,setExportedPacket} from './projectPacket';
 import {downloadBlob} from './pdfExport';
 import {useEffect,useRef,useState} from 'react';
@@ -44,7 +45,8 @@ function ConflictForm({decision}:{decision:Decision}){
  </div>;
 }
 
-export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:{projectId?:string;onSynced:(id:string)=>Promise<void>;onImportBackup?:(file:File)=>void}){
+export default function ProjectSyncControls({projectId,onSynced,onImportBackup,panel}:{panel?:HTMLElement|null;projectId?:string;onSynced:(id:string)=>Promise<void>;onImportBackup?:(file:File)=>void}){
+ const [ready,setReady]=useState(false);
  const [link,setLink]=useState<SyncLink>();
  const [packetReady,setPacketReady]=useState(false);
  const [stage,setStage]=useState('');
@@ -53,8 +55,8 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:
  useEffect(()=>{
   let active=true;
   if(projectId)void Promise.all([syncDatabase.links.get(projectId),syncDatabase.packetHeads.get(projectId)]).then(([value,head])=>{
-   if(active){setLink(value);setPacketReady(!!head)}
-  },error=>showError(String(error)));
+   if(active){setLink(value);setPacketReady(!!head);setReady(true)}
+  },error=>{if(active){setReady(true);showError(String(error))}});
   return()=>{active=false};
  },[projectId]);
 
@@ -150,12 +152,17 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:
 
  const folderName=link?.target.folder.name;
  return <>
-  {projectId?<section className="settings-panel project-sync-panel">
+  {projectId&&<button type="button" className="sync-shortcut" aria-label="Synchronisieren" title="Mit lokalem Projektordner synchronisieren" disabled={!ready||!!stage} onClick={()=>{
+   if(link?.target.kind==='folder')void perform(async()=>link.target);
+   else if(localSupported)void selectLocal();
+   else notify('Für den Abgleich auf diesem Gerät öffne die Projekteinstellungen und wähle unter „Abgleich über Dateien“ eine Änderungsdatei.');
+  }}><RefreshCw size={17} aria-hidden="true"/></button>}
+  {projectId?panel&&createPortal(<section className="settings-panel project-sync-panel">
    <h3><FolderSync size={18}/> Projektsicherung und Abgleich</h3>
    {link?<p>Projektordner: <strong>{folderName}</strong>{link.lastSynced&&<> · Letzter Abgleich {new Date(link.lastSynced).toLocaleString('de-DE')}</>}</p>:
     <p>Wähle einen eigenen Ordner für dieses Projekt. Für gemeinsamen Abgleich benötigen die beteiligten Konten Zugriff auf denselben Ordner.</p>}
    <div className="settings-list">
-    {link&&<button className="primary" type="button" onClick={()=>void perform(async()=>link.target)}><RefreshCw size={16}/> Jetzt abgleichen</button>}
+    {link&&<button className="primary" type="button" onClick={()=>void perform(async()=>link.target)}><RefreshCw size={16}/> Synchronisieren</button>}
     {localSupported&&<button type="button" onClick={()=>void selectLocal()}><Link2 size={16}/> {link?'Anderen Ordner verbinden':'Lokalen Ordner verbinden'}</button>}
     {cloudConfigured&&<button type="button" onClick={()=>void selectOneDrive()}><Link2 size={16}/> OneDrive verbinden</button>}
    </div>
@@ -166,7 +173,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:
     <button type="button" disabled={!packetReady} onClick={()=>void publishPacket(false)}>Änderungsdatei erstellen</button>
     {packetInput('Änderungsdatei übernehmen')}
    </div>
-  </section>:<details className="open-project-menu">
+  </section>,panel):<details className="open-project-menu">
    <summary><CloudDownload size={17}/> Projekt öffnen</summary>
    <div className="open-project-options">
     <button type="button" onClick={()=>cloudConfigured?void selectOneDrive():notify('Der direkte OneDrive-Zugriff benötigt eine IT-Freigabe. Wähle für den Abgleich über die Dateien-App „Projektpaket oder Änderungsdatei“.')}>Aus OneDrive öffnen</button>
@@ -178,8 +185,8 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup}:
     }}/></label>
    </div>
   </details>}
-  {stage&&<div className="modalback">{decision?<ConflictForm key={decision.labels.join(':')} decision={decision}/>:
+  {stage&&createPortal(<div className="modalback">{decision?<ConflictForm key={decision.labels.join(':')} decision={decision}/>:
    <div className="modal small" role="dialog" aria-modal="true" aria-label="Projektabgleich"><h2>Projektabgleich</h2><p role="status">{stage}</p></div>}
-  </div>}
+  </div>,document.body)}
  </>;
 }
