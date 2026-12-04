@@ -196,19 +196,20 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .app-header .dropdown{max-height:min(75dvh,620px);overflow-y:auto}
 .home-header .brand{gap:8px}
 @media(max-width:900px){
- .app-header.has-project{height:auto;min-height:54px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:54px 44px;column-gap:8px;row-gap:0;padding:0 10px;align-items:center}
+ .app-header.has-project{height:auto;min-height:54px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:54px 50px;column-gap:8px;row-gap:0;padding:0 10px;align-items:center}
  .app-header.has-project .brand{grid-column:1;grid-row:1;min-width:0}
  .app-header.has-project .brand-logo{max-width:88px!important;height:32px!important}
  .app-header.has-project .brand strong{font-size:13px}
  .app-header.has-project .brand small{display:none}
  .app-header.has-project .compact{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
  .app-header.has-project .project-title{grid-column:2;grid-row:1;display:block!important;max-width:100%;font-size:12px;min-width:0}
- .app-header.has-project .menus{grid-column:1/-1;grid-row:2;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;align-self:stretch;padding-bottom:6px}
+ .app-header.has-project .menus{grid-column:1/-1;grid-row:2;margin:0;display:grid;grid-template-columns:44px max-content minmax(0,1fr);gap:6px;width:100%;align-self:stretch;padding-bottom:6px}
  .app-header.has-project .menus button{justify-content:center;width:100%;min-width:0;border:1px solid var(--line,#dce2ea);background:var(--surface,#fff);padding:7px 5px;font-size:13px;border-radius:8px}
+ .app-header.has-project .menus button.sync-shortcut{width:44px;height:44px;padding:0}
  .app-header.has-project .menus button:hover{background:var(--hover,#e9eef5)}
  .app-header.has-project .dropdown{top:calc(100% - 2px);right:10px;left:auto;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 120px);overflow:auto}
- .app-header.has-project ~ .workspace{height:calc(100dvh - 98px)}
- .app-header.has-project ~ .workspace .planstage.max{inset:98px 0 0}
+ .app-header.has-project ~ .workspace{height:calc(100dvh - 104px)}
+ .app-header.has-project ~ .workspace .planstage.max{inset:104px 0 0}
 }
 @media(max-width:400px){.app-header.has-project .brand-logo{max-width:64px!important}.app-header.has-project .brand{gap:4px}.app-header.has-project .brand strong{font-size:12px}.app-header.has-project .project-title{font-size:12px}}
 /* sbau.akte 0.38: LV and progressive accounting preparation */

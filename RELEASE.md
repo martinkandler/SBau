@@ -1,4 +1,4 @@
-# 0.41.9 – Unterlagen direkt öffnen und Synchronisierung anzeigen
+# 0.41.10 – Projektmenüs auf dem Handy
 
-Im Dashboard öffnet „Zuletzt hinzugefügt“ das gewählte Foto oder Dokument. Beim Synchronisieren leuchtet der Button auf und sein Symbol dreht sich. Bei reduzierter Bewegung signalisiert die Farbe den Abgleich.
+Der quadratische Sync-Button und die beiden Projektmenüs passen in eine Zeile.
 
