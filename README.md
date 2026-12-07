@@ -1,4 +1,8 @@
-# 0.41.10 – Projektmenüs auf dem Handy
+# 0.41.11 – Bauwerksfarben im Planviewer
+
+Beim Anlegen und Bearbeiten eines Bauwerks lässt sich eine Farbe für seine Pins, Flächen und Beschriftungen im Plan festlegen.
+
+## 0.41.10 – Projektmenüs auf dem Handy
 
 Der quadratische Sync-Button und die beiden Projektmenüs passen in eine Zeile.
 
@@ -328,7 +332,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.10 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.11 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

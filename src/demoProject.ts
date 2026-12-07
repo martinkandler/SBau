@@ -2,7 +2,7 @@ import {db,defaults,projectDataTables,type Project,type Building,type Part,type 
 import {demoPlans, demoPhotos, demoDocuments, demoRevision, DEMO_COVER_FILE, loadDemoAsset, loadDemoAssets, PDF} from './demoAssets';
 export const DEMO_ID='sbau-demo-eue-lindenstrasse-v0404';
 const demo=(id:string)=>`${DEMO_ID}-${id}`;
-const buildingDefs=[['BR01','Eisenbahnbrücke – Überbau'],['WL01','Widerlager West'],['WO01','Widerlager Ost'],['ENT01','Straßenentwässerung']];
+const buildingDefs=[['BR01','Eisenbahnbrücke – Überbau','#2674c7'],['WL01','Widerlager West','#8056a3'],['WO01','Widerlager Ost','#237558'],['ENT01','Straßenentwässerung','#ac5343']];
 const partDefs=[['ÜB01','Stahlbetonüberbau',0],['KP01','Brückenkappe Nord',0],['KP02','Brückenkappe Süd',0],['LG01','Lager West',0],['LG02','Lager Ost',0],['W01','Widerlagerwand West',1],['F01','Fundament West',1],['FL01','Flügelwand West Nord',1],['FL02','Flügelwand West Süd',1],['W02','Widerlagerwand Ost',2],['F02','Fundament Ost',2],['FL03','Flügelwand Ost Nord',2],['FL04','Flügelwand Ost Süd',2],['DN01','Entwässerungsleitung Nord',3],['DN02','Entwässerungsleitung Süd',3],['SCH01','Kontrollschacht 01',3],['SCH02','Kontrollschacht 02',3],['RIN01','Straßenablauf',3]] as const;
 const partPins = [
  [601, 432], [567, 460], [625, 363], [494, 437], [706, 437],
@@ -72,7 +72,7 @@ export async function ensureDemoProject(reset=false){
   location:'Neustadt (fiktiver Ort)', start:'2026-03-01', end:'2027-02-28', contact:'Demo-Projektteam',
   notes:'DEMO – alle Unterlagen und Preise sind fiktiv. Nicht für reale Bauausführung oder Abrechnung verwenden.', updated:now,
  };
- const buildings:Building[]=buildingDefs.map(([shortName,name],i)=>({id:demo('building-'+i),projectId:DEMO_ID,name,shortName,description:'Fiktives Bauwerk des Musterprojekts',created:now}));
+ const buildings:Building[]=buildingDefs.map(([shortName,name,color],i)=>({id:demo('building-'+i),projectId:DEMO_ID,name,shortName,color,description:'Fiktives Bauwerk des Musterprojekts',created:now}));
  const categories=defaults.map(([name,color],order)=>({id:'component:'+order,projectId:DEMO_ID,name,color,order}));
  const parts:Part[]=partDefs.map(([shortName,name,bi],i)=>({
   id:demo('part-'+i), projectId:DEMO_ID, planId:demo('plan-0'), name, shortName,
