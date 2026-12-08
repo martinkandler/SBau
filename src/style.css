@@ -205,7 +205,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
  .app-header.has-project .project-title{grid-column:2;grid-row:1;display:block!important;max-width:100%;font-size:12px;min-width:0}
  .app-header.has-project .menus{grid-column:1/-1;grid-row:2;margin:0;display:grid;grid-template-columns:44px max-content minmax(0,1fr);gap:6px;width:100%;align-self:stretch;padding-bottom:6px}
  .app-header.has-project .menus button{justify-content:center;width:100%;min-width:0;border:1px solid var(--line,#dce2ea);background:var(--surface,#fff);padding:7px 5px;font-size:13px;border-radius:8px}
- .app-header.has-project .menus button.sync-shortcut{width:44px;height:44px;padding:0}
  .app-header.has-project .menus button:hover{background:var(--hover,#e9eef5)}
  .app-header.has-project .dropdown{top:calc(100% - 2px);right:10px;left:auto;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 120px);overflow:auto}
  .app-header.has-project ~ .workspace{height:calc(100dvh - 104px)}
@@ -995,7 +994,13 @@ select option,select optgroup{
 .plan-fullscreen-exit{display:flex;justify-content:flex-end;flex:none;padding:6px 10px;background:var(--surface)}
 .plan-fullscreen-exit button{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 
-.menus button.sync-shortcut{display:grid;place-items:center;justify-content:center!important;width:44px;height:44px;padding:0}
+.app-header .menus{gap:6px;align-items:center}
+.app-header .menus>button{min-height:var(--header-action-height,36px);padding-block:5px}
+.app-header .menus>button.sync-shortcut{
+ display:grid;place-items:center;justify-content:center!important;
+ width:var(--header-action-height,36px);height:var(--header-action-height,36px);padding:0;
+}
+@media(max-width:900px),(pointer:coarse){.app-header .menus{--header-action-height:44px}}
 
 .category-catalog-name>input.category-code{flex:0 0 auto;width:auto;max-width:48%;white-space:nowrap;font-variant-numeric:tabular-nums}
 .category-catalog-name>input:not(.category-code){flex:1}
@@ -1011,21 +1016,21 @@ select option,select optgroup{
 :root,[data-theme=light]{
  --surface-inner:#f0f4f9;
  --surface-deep:#e5edf6;
- --button-tint:#dce9f7;
- --button-tint-hover:#cbdff3;
+ --button-tint:#d3e2f2;
+ --button-tint-hover:#c4d9ee;
 }
 [data-theme=dark]{
  --surface-inner:#203349;
  --surface-deep:#283f58;
- --button-tint:#2c4662;
- --button-tint-hover:#365576;
+ --button-tint:#293f58;
+ --button-tint-hover:#324e6d;
 }
 @media(prefers-color-scheme:dark){
  [data-theme=auto]{
   --surface-inner:#203349;
   --surface-deep:#283f58;
-  --button-tint:#2c4662;
-  --button-tint-hover:#365576;
+  --button-tint:#293f58;
+  --button-tint-hover:#324e6d;
  }
 }
 :is(.part-detail .dossier,.settings-panel .structure-detail,.settings-panel .category-catalog-list,
@@ -1041,12 +1046,12 @@ select option,select optgroup{
 }
 :is(.app-header,.workspace,.home,.modal,.doc-dialog,.dlg,.photo-editor,.tour-popover,.editor-export-options)
  button:not(.primary,.selected,.active,.dlg-confirm,[aria-pressed=true],.sync-shortcut,
- .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row){
+ .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row,.plan-list-item,.part-list-item):not(:where(.project-navigation button,.plan-part-group button)){
  background-color:var(--button-tint);
 }
 :is(.app-header,.workspace,.home,.modal,.doc-dialog,.dlg,.photo-editor,.tour-popover,.editor-export-options)
  button:not(.primary,.selected,.active,.dlg-confirm,[aria-pressed=true],.sync-shortcut,
- .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row):hover:enabled{
+ .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row,.plan-list-item,.part-list-item):not(:where(.project-navigation button,.plan-part-group button)):hover:enabled{
  background-color:var(--button-tint-hover);
 }
 .app-header.has-project .menus button:not(.sync-shortcut){background-color:var(--button-tint)}
@@ -1065,7 +1070,7 @@ select option,select optgroup{
 .part-building-heading+.detail-actions{margin:0;padding:0}
 
 .modal.plan-import{width:min(1120px,100%);max-height:calc(100dvh - 32px)}
-.plan-import-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.plan-import-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .plan-import-fields{display:grid;gap:12px;min-width:0}
 .plan-import-section{min-width:0;border:1px solid var(--border);border-radius:10px;padding:12px}
 .plan-import-section h3{margin:0 0 10px}
@@ -1078,4 +1083,46 @@ select option,select optgroup{
 .plan-import-section fieldset input[type=checkbox]{width:17px;height:17px;flex:none;margin:0}
 .plan-import-section fieldset p{margin:6px 0;color:var(--muted);font-size:.875rem}
 .plan-import-file input{max-width:100%}
-@media(max-width:760px){.plan-import-layout{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Einheitliche Höhen pro Werkzeugleiste und getrennte Listeneinträge */
+:is(.planbar,.viewer-controls){--plan-tool-height:40px}
+@media(max-width:900px),(pointer:coarse){
+ :is(.planbar,.viewer-controls){--plan-tool-height:44px}
+}
+:is(.planbar,.viewer-controls) :is(button,select){
+ min-height:var(--plan-tool-height);
+ padding-block:5px;
+}
+:is(.planbar,.viewer-controls) button svg{flex:none}
+:is(.planbar .left-tools,.planbar .right-tools,.plan-primary-tools,.vc-group){gap:6px}
+:is(.dossier-actions,.doc-dialog-actions,.modal-actions,.dlg-actions,.parts-panel .panel-title,
+ .detail-actions,.field-sketch-toolbar,.asbuilt-bar,.billing-actions,.export-actions)>button{
+ min-height:var(--control-height);
+ padding-block:6px;
+}
+.dossier-actions>button{display:inline-flex;align-items:center;padding-inline:12px}
+.part-navigation>div,.structure-detail .plan-detail-actions,.structure-card-actions{
+ display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.structure-card-actions>button,.plan-detail-actions>button,.plan-detail-actions>label{min-height:var(--control-height)}
+.plan-detail-actions>label{margin:0}
+
+.plan-list-group{display:grid;gap:4px}
+.plan-list-group+.plan-list-group{margin-top:12px}
+.plan-list-group h3{margin:0 0 4px}
+.structure-tree button.plan-list-item{
+ display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:8px;
+ min-width:0;min-height:36px;margin:0;padding:7px 8px;text-align:left;
+ background:transparent;border:1px solid transparent;
+}
+.plan-list-item span{min-width:0;overflow-wrap:anywhere}
+.plan-list-item small{white-space:nowrap;justify-self:end}
+.parts-list-group .part-list-item{background:transparent;border-radius:0}
+.parts-list-group .part-list-item+.part-list-item{margin-top:3px}
+:is(.structure-tree button.plan-list-item,.parts-list-group .part-list-item,.plan-part-group button):hover{
+ background:var(--hover);
+}
+.structure-tree button.plan-list-item[aria-pressed=true],.parts-list-group .part-list-item.active{
+ background:var(--menu-active);color:var(--menu-active-text);border-color:var(--menu-active-border);
+}

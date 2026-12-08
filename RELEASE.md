@@ -1,7 +1,8 @@
-# 0.41.12 – Planimport, Bauteilliste und Darstellung
+# 0.41.13 – Kompaktere Bedienung und sortierte Listen
 
-- Pläne werden nach der Dateiauswahl in einer Vorschau angezeigt. Vor dem Speichern lassen sich Planebene, Bauwerke, zugehörige Bauteile und alle Planattribute festlegen. Pläne sind auch ohne Zuordnung möglich.
-- Verschachtelte Flächen sind im Dunkelmodus stufenweise heller und im Hellmodus stufenweise dunkler. Sekundäre Schaltflächen erhalten eine dezente blaue Füllung.
-- Die Bauwerksfarbe wird als kompaktes Farbfeld wie bei den Kategorien angezeigt.
-- Die Bauteilliste ist nach Bauwerk gruppiert und linksbündig. „Bearbeiten“ steht in den Bauteildetails direkt unter dem Bauwerksnamen.
+- Sekundäre Schaltflächen sind etwas dunkler. Die Kopfzeile ist auf Geräten mit Maus kompakter. Werkzeugleisten und Aktionsgruppen haben gleich hohe Bedienelemente mit sichtbaren Abständen.
+- Die Dropdowns „Projekte“ und „Bereiche“ verwenden wieder die Darstellung aus 0.41.11.
+- Im Planimport stehen Vorschau, Ebene und Zuordnung sowie Planattribute untereinander.
+- Plan- und Bauteillisten sind zurückhaltend gestaltet und heben die aktuelle Auswahl hervor. Pläne sind in allen Gruppierungen alphabetisch sortiert.
+- Bauteilmarkierungen beginnen mit der alphabetischen Bauwerksauswahl. Danach stehen die Bauteile des gewählten Bauwerks alphabetisch zur Auswahl. Bauteile ohne Zuordnung sind über „Ohne Bauwerk“ erreichbar.
 

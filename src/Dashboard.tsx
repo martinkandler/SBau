@@ -190,8 +190,10 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
           <div><dt>Feldaufmaße</dt><dd>{billing.fieldCount}</dd></div>
           
         </dl></>:<p className="dash-empty">Wird geladen …</p>}
-        <button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><FileText size={16}/> Zum Leistungsverzeichnis</button>
-        <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
+        <div className="dash-actions">
+          <button type="button" className="dash-link" onClick={()=>onNavigate('Leistungsverzeichnis')}><FileText size={16}/> Zum Leistungsverzeichnis</button>
+          <button type="button" className="dash-link" onClick={()=>onNavigate('Abrechnung')}><Calculator size={16}/> Zur Abrechnung</button>
+        </div>
       </section>
 
       <section className="dash-card" aria-labelledby="dash-h-recent">

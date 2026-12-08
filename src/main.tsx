@@ -1,3 +1,4 @@
+import {groupParts} from './partGroups';
 import ProjectSyncBadge from './ProjectSyncBadge';
 import {startMicrosoftSignIn} from './syncOneDrive';
 import ProjectSyncControls from './ProjectSyncControls';
@@ -71,26 +72,13 @@ const importProject=async(file:File)=>{
   notify('Projekt importiert.','success');
  }catch(error){notify('Import fehlgeschlagen: '+String(error),'error')}
 };
-const partCollator=new Intl.Collator('de',{numeric:true,sensitivity:'base'});
 const buildingById=new Map(buildings.map(building=>[building.id,building]));
 const buildingName=(part:Part)=>buildingById.get(part.buildingId||'')?.name||part.building?.trim()||'';
-const groupParts=(list:Part[])=>{
- const groups=new Map<string,{id:string;name:string;parts:Part[]}>();
- for(const part of list){
-  const name=buildingName(part);
-  const id=buildingById.get(part.buildingId||'')?.id||(name?'legacy:'+name:'');
-  const group=groups.get(id)||{id,name,parts:[]};
-  group.parts.push(part);
-  groups.set(id,group);
- }
- for(const group of groups.values())group.parts.sort((a,b)=>partCollator.compare(a.name,b.name));
- return [...groups.values()].sort((a,b)=>Number(!a.name)-Number(!b.name)||partCollator.compare(a.name,b.name));
-};
 const partQuery=partSearch.trim().toLocaleLowerCase('de');
 const planPartGroups=menu==='parts'?groupParts(parts.filter(part=>part.planId===planId&&
- [part.name,part.number,part.shortName,buildingName(part),buildingById.get(part.buildingId||'')?.shortName].join(' ').toLocaleLowerCase('de').includes(partQuery))):[];
+ [part.name,part.number,part.shortName,buildingName(part),buildingById.get(part.buildingId||'')?.shortName].join(' ').toLocaleLowerCase('de').includes(partQuery)),buildingById):[];
 const partGroups=area==='Bauteile'?groupParts(parts.filter(part=>
- (!partCategory||part.categoryId===partCategory)&&[part.name,part.description,part.shortName,buildingName(part)].join(' ').toLocaleLowerCase('de').includes(partQuery))):[];
+ (!partCategory||part.categoryId===partCategory)&&[part.name,part.description,part.shortName,buildingName(part)].join(' ').toLocaleLowerCase('de').includes(partQuery)),buildingById):[];
 const visibleParts=partGroups.flatMap(group=>group.parts);
 const focusedIndex=visibleParts.findIndex(p=>p.id===focused?.id);const selectedPart=parts.find(p=>p.id===focused?.id);return <><header className={current?"app-header has-project":"app-header home-header"}><div className="brand" onClick={()=>{setCurrent(null);setMenu('')}}>{current&&<img className="brand-logo" src={import.meta.env.BASE_URL+'sbau-logo.svg'} alt="Sächsische Bau GmbH"/>}<strong>sbau.akte</strong><small>{APP_VERSION}</small></div>{current?<><button className="compact" onClick={()=>{const previous=backStack.current.pop();if(previous){lastArea.current=previous;setArea(previous)}else setCurrent(null);setMenu('')}}><ArrowLeft size={17}/><span className="desktop">Zurück</span></button><span className="project-title">{project?.name}</span><div className="menus"><ProjectSyncControls key={current} projectId={current!} panel={syncPanel} onSynced={onProjectSynced}/><button type="button" aria-haspopup="true" aria-expanded={menu==='projects'} onClick={()=>setMenu(menu==='projects'?'':'projects')}>Projekte <ChevronDown size={14}/></button><button type="button" className="menu-areas" aria-haspopup="true" aria-expanded={menu==='areas'} aria-label={'Bereiche, aktuell: '+areaLabel(area)} onClick={()=>setMenu(menu==='areas'?'':'areas')}><span className="menu-current">{areaLabel(area)}</span> <ChevronDown size={14}/></button></div>{(menu==='projects'||menu==='areas')&&
  <div className={`dropdown project-navigation ${menu==='areas'?'area-dropdown':'project-dropdown'}`} role="group" aria-label={menu==='projects'?'Projekt':'Bereiche'}>
@@ -144,7 +132,7 @@ const focusedIndex=visibleParts.findIndex(p=>p.id===focused?.id);const selectedP
  <DocumentKindSettings projectId={current!}/>
 </section>:area==='Nachweisübersicht'?<DocumentationOverview projectId={current!} parts={parts} categories={categories} onOpenPart={p=>{setFocused(p);setArea('Bauteile')}}/>:area==='Bauteile'?<section className="section"><div className="parts-heading"><div><AreaHeading area="Bauteile"/><p>Bauteile verwalten und direkt im Plan wiederfinden.</p></div><button className="primary" onClick={()=>setPartEdit({id:uid(),projectId:current!,planId:'',name:'',shortName:'',buildingId:buildings[0]?.id||'',categoryId:categories[0]?.id||'',description:'',x:-1,y:-1,updated:Date.now()})}><Plus size={16}/> Bauteil hinzufügen</button></div><div className="parts-filters"><input aria-label="Bauteil suchen" placeholder="Bauteil suchen …" value={partSearch} onChange={e=>setPartSearch(e.target.value)}/><select aria-label="Bauteilkategorie" value={partCategory} onChange={e=>setPartCategory(e.target.value)}><option value="">Alle Kategorien</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div><div className="parts-layout"><div className="parts-list" aria-label="Bauteilliste">{partGroups.map(group=><section className="parts-list-group" key={group.id}>
  <h3>{group.name||'Ohne Bauwerk'}</h3>
- {group.parts.map(p=><button type="button" className={'part-list-item '+(focused?.id===p.id?'active':'')} key={p.id} onClick={()=>setFocused(p)}>
+ {group.parts.map(p=><button type="button" className={'part-list-item '+(focused?.id===p.id?'active':'')} aria-pressed={focused?.id===p.id} key={p.id} onClick={()=>setFocused(p)}>
   <span className="part-dot" style={{background:categories.find(c=>c.id===p.categoryId)?.color||'#2674c7'}}/>
   <span><strong>{p.name}</strong><small>{categories.find(c=>c.id===p.categoryId)?.name||'Ohne Kategorie'} · {plans.find(pl=>pl.id===p.planId)?.name||'Plan fehlt'}</small></span>
  </button>)}
