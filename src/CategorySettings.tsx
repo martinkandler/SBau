@@ -22,7 +22,7 @@ export default function CategorySettings({projectId,onChanged}:{projectId:string
  const render=(c:AppCategory,depth:number):ReactNode=>{const nested=children(c.id),isClosed=collapsed.includes(c.id);return <div key={c.id}>
   <div className="category-catalog-row" style={{paddingInlineStart:12+Math.min(depth,3)*10}}>
    {nested.length>0?<button type="button" aria-label={(isClosed?'Aufklappen ':'Zuklappen ')+c.name} onClick={()=>setCollapsed(v=>isClosed?v.filter(x=>x!==c.id):[...v,c.id])}>{isClosed?'▸':'▾'}</button>:<span className="category-catalog-spacer" aria-hidden="true"/>}
-   {system==='component'&&<input aria-label={'Farbe '+c.name} type="color" value={c.color||'#89939e'} onChange={e=>void edit(c,'color',e.target.value)}/>}
+   {system==='component'&&<input aria-label={'Farbe '+c.name} className="color-swatch" type="color" value={c.color||'#89939e'} onChange={e=>void edit(c,'color',e.target.value)}/>}
    <span className="category-catalog-name">
     {system==='component'?(c.code&&<strong>{c.code}</strong>):<input className="category-code" type="text" aria-label={'Nummer '+c.name} placeholder="Nummer" size={Math.max(7,(c.code||'').length+1)} key={c.id+':'+c.code} defaultValue={c.code||''} onBlur={e=>void edit(c,'code',e.target.value).catch(err=>showError(String(err)))}/>}
     <input aria-label={'Bezeichnung '+c.name} key={c.id+c.name} defaultValue={c.name} onBlur={e=>void edit(c,'name',e.target.value)}/>
@@ -37,5 +37,5 @@ export default function CategorySettings({projectId,onChanged}:{projectId:string
  <div className="category-catalog-list">{roots.map(c=>render(c,0))}</div>
  <div className="structure-detail"><h4>Projektkategorie ergänzen</h4><div className="structure-actions">{system!=='component'&&<input type="text" aria-label="Neue Kategorienummer" placeholder="Nummer" value={code} onChange={e=>setCode(e.target.value)}/>}<input aria-label="Neue Kategorie" placeholder="Bezeichnung" value={name} onChange={e=>setName(e.target.value)}/>
  {system!=='component'&&<select aria-label="Übergeordnete Kategorie" value={parent} onChange={e=>setParent(e.target.value)}><option value="">Ohne Oberkategorie</option>{items.filter(c=>!hidden.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.code||''} {c.name}</option>)}</select>}
- {system==='component'&&<input aria-label="Neue Kategoriefarbe" type="color" value={color} onChange={e=>setColor(e.target.value)}/>}<button className="primary" type="button" onClick={()=>void save()}>Hinzufügen</button></div></div></section>
+ {system==='component'&&<input aria-label="Neue Kategoriefarbe" className="color-swatch" type="color" value={color} onChange={e=>setColor(e.target.value)}/>}<button className="primary" type="button" onClick={()=>void save()}>Hinzufügen</button></div></div></section>
 }

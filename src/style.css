@@ -1006,3 +1006,76 @@ select option,select optgroup{
 .app-header .menus button.sync-shortcut[aria-busy=true]{background:#327dc3;box-shadow:0 0 7px #338de580;opacity:1}
 @keyframes sync-rotation{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:no-preference){.sync-shortcut[aria-busy=true] svg{animation:sync-rotation 1.4s linear infinite}}
+
+/* Flächenhierarchie und dezente Füllung für sekundäre Aktionen */
+:root,[data-theme=light]{
+ --surface-inner:#f0f4f9;
+ --surface-deep:#e5edf6;
+ --button-tint:#dce9f7;
+ --button-tint-hover:#cbdff3;
+}
+[data-theme=dark]{
+ --surface-inner:#203349;
+ --surface-deep:#283f58;
+ --button-tint:#2c4662;
+ --button-tint-hover:#365576;
+}
+@media(prefers-color-scheme:dark){
+ [data-theme=auto]{
+  --surface-inner:#203349;
+  --surface-deep:#283f58;
+  --button-tint:#2c4662;
+  --button-tint-hover:#365576;
+ }
+}
+:is(.part-detail .dossier,.settings-panel .structure-detail,.settings-panel .category-catalog-list,
+ .import-review-item,.accounting-picker,.accounting-new-sheet,.asbuilt-item,.plan-assignments fieldset,
+ .project-cover-field,.plan-import-section,.doc-dialog-head,.doc-foot,.doc-overall-progress,
+ .photo-advanced-filters,.photo-batch,.accounting-preview,.marker-options,.tour-task){
+ background-color:var(--surface-inner);
+}
+:is(.dossier-progress,.dossier-stats>*,.dossier-check,.dossier-change,.dossier-file-list>a,
+ .plan-import-section fieldset,.accounting-picker .accounting-result,.import-review-item fieldset,
+ .project-cover-field fieldset,.category-catalog-row:nth-child(even)){
+ background-color:var(--surface-deep);
+}
+:is(.app-header,.workspace,.home,.modal,.doc-dialog,.dlg,.photo-editor,.tour-popover,.editor-export-options)
+ button:not(.primary,.selected,.active,.dlg-confirm,[aria-pressed=true],.sync-shortcut,
+ .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row){
+ background-color:var(--button-tint);
+}
+:is(.app-header,.workspace,.home,.modal,.doc-dialog,.dlg,.photo-editor,.tour-popover,.editor-export-options)
+ button:not(.primary,.selected,.active,.dlg-confirm,[aria-pressed=true],.sync-shortcut,
+ .pin,.plan-pin,.area-label,.marker,.area-vertex,.photo-tile,.doc-tile,.project-card,.dash-tile,.dash-row):hover:enabled{
+ background-color:var(--button-tint-hover);
+}
+.app-header.has-project .menus button:not(.sync-shortcut){background-color:var(--button-tint)}
+.app-header.has-project .menus button:not(.sync-shortcut):hover{background-color:var(--button-tint-hover)}
+
+.modal input.color-swatch,.category-settings input.color-swatch{
+ width:44px;height:34px;min-height:0;padding:2px;box-sizing:border-box;cursor:pointer;flex:none;
+}
+.parts-list-group h3{
+ margin:0;padding:9px 15px;text-align:left;font-size:.85rem;color:var(--link-text);
+ background:var(--surface-deep);border-bottom:1px solid var(--border);
+}
+.parts-list-group .part-list-item{justify-content:flex-start;text-align:left}
+.parts-list-group .part-list-item>span:last-child{min-width:0;text-align:left;overflow-wrap:anywhere}
+.part-building-heading{margin:5px 0 8px;color:var(--muted)}
+.part-building-heading+.detail-actions{margin:0;padding:0}
+
+.modal.plan-import{width:min(1120px,100%);max-height:calc(100dvh - 32px)}
+.plan-import-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.plan-import-fields{display:grid;gap:12px;min-width:0}
+.plan-import-section{min-width:0;border:1px solid var(--border);border-radius:10px;padding:12px}
+.plan-import-section h3{margin:0 0 10px}
+.plan-import-filename{margin:0 0 8px;overflow-wrap:anywhere}
+.plan-import-section .doc-preview{min-height:150px;max-height:42dvh;overflow:auto;margin-bottom:8px}
+.plan-import-section .doc-preview img{max-width:100%;max-height:42dvh;object-fit:contain}
+.plan-import-section .plan-assignments{margin-bottom:0}
+.plan-import-section fieldset{margin:0;padding:6px 10px 10px}
+.plan-import-section fieldset label{align-items:center;margin:0;padding:5px 0;min-height:32px}
+.plan-import-section fieldset input[type=checkbox]{width:17px;height:17px;flex:none;margin:0}
+.plan-import-section fieldset p{margin:6px 0;color:var(--muted);font-size:.875rem}
+.plan-import-file input{max-width:100%}
+@media(max-width:760px){.plan-import-layout{grid-template-columns:minmax(0,1fr)}}
