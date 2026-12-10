@@ -65,6 +65,17 @@ export function printFooter(ctx:CanvasRenderingContext2D,page?:number,total?:num
 }
 const originals=new WeakMap<HTMLCanvasElement,{doc:PDFDocument;index:number}>();
 export async function originalPdfPages(blob:Blob){const doc=await PDFDocument.load(await blob.arrayBuffer());return doc.getPageIndices().map(index=>{const c=document.createElement('canvas');originals.set(c,{doc,index});return c})}
+async function printCoverLogo(ctx:CanvasRenderingContext2D){
+ try{
+  const logo=await logoImage();
+  const scale=Math.min(495/logo.naturalWidth,115/logo.naturalHeight);
+  const width=logo.naturalWidth*scale,height=logo.naturalHeight*scale;
+  ctx.drawImage(logo,(PAGE_WIDTH-width)/2,1625-height,width,height);
+ }catch{
+  ctx.save();ctx.textAlign='center';ctx.font='bold 30px Arial';ctx.fillStyle='#172c40';
+  ctx.fillText('Sächsische Bau GmbH',PAGE_WIDTH/2,1610);ctx.restore();
+ }
+}
 export async function exportA4Canvases(pages:HTMLCanvasElement[],title:string,fileName:string,photoReport?:{projectName:string;hasCover:boolean}){
  const doc=await PDFDocument.create();
  for(const [index,canvas] of pages.entries()){
@@ -74,7 +85,8 @@ export async function exportA4Canvases(pages:HTMLCanvasElement[],title:string,fi
   const number=index+1;
   if(photoReport){
    const subtitle=photoReport.projectName&&(!photoReport.hasCover||index>0)?'BV: '+photoReport.projectName:undefined;
-   await printHeader(ctx,title,number,0,undefined,{hideDate:true,subtitle});
+   if(photoReport.hasCover&&index===0)await printCoverLogo(ctx);
+   else await printHeader(ctx,title,number,0,undefined,{hideDate:true,subtitle});
    printFooter(ctx,number,pages.length);
   }else{
    await printHeader(ctx,title,number,pages.length);

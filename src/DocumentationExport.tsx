@@ -1,3 +1,5 @@
+import {projectExportName} from './pdfExport';
+import {useLoadingIndicator} from './LoadingIndicator';
 import {photoBuildingIds,photoPartIds} from './photoLinks';
 import AreaHeading from './AreaHeading';
 import {documentBuildingIds} from './documentLinks';
@@ -124,6 +126,7 @@ export default function DocumentationExport({
     ConstructionDocument[]
   >([]);
   const [busy, setBusy] = useState(false);
+  useLoadingIndicator(busy);
 
   useEffect(() => {
     Promise.all([
@@ -268,10 +271,10 @@ export default function DocumentationExport({
       await exportA4Canvases(
         pages,
         'Bauakte – ' + name,
-        `sbau.akte_${name.replace(
+        projectExportName(`sbau.akte_${name.replace(
           /[^a-zA-Z0-9äöüÄÖÜ_-]/g,
           '_'
-        )}.pdf`
+        )}.pdf`,project.shortName)
       );
 
       notify(`${pages.length} Seiten exportiert.`,'success');

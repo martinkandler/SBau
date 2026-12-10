@@ -1,9 +1,10 @@
+import {useLoadingIndicator,withLoading} from './LoadingIndicator';
 import AreaHeading from './AreaHeading';
 import {documentBuildingIds} from './documentLinks';
 import GuardedDialog from './GuardedDialog';
 import DocumentMedia from './DocumentMedia';
 import BuildingEditor from './BuildingEditor';
-import {directPlanBuildingIds,planBuildingIds,planPartIds} from './planLinks';
+import {planBuildingIds,planPartIds} from './planLinks';
 import {showError} from './dialogs';
 import {effectiveCategories} from './categoryService';
 import {confirmDialog,notify,requestText} from './dialogs';
@@ -23,6 +24,7 @@ export default function StructureWorkspace({projectId,plans,parts,categories,onR
  const [addOpen,setAddOpen]=useState(false);
  const [importDraft,setImportDraft]=useState<Plan|null>(null);
  const [importSaving,setImportSaving]=useState(false);
+ useLoadingIndicator(importSaving);
  const [previewUrl,setPreviewUrl]=useState('');
  const previewFile=importDraft?.blob;
  useEffect(()=>{
@@ -71,13 +73,29 @@ export default function StructureWorkspace({projectId,plans,parts,categories,onR
   }catch(error){showError('Plan konnte nicht hinzugefügt werden: '+String(error))}
   finally{setImportSaving(false)}
  };
- const replacePlan=async(plan:Plan,file:File)=>{const rev=await requestText('Neue Planrevision','Revisionskennung',plan.revision==='A'?'B':'');if(!rev?.trim())return;if(revisions.some(r=>r.planId===plan.id&&r.revision===rev.trim()))return showError('Revisionskennung existiert bereits');const item:PlanRevision={id:uid(),projectId,planId:plan.id,revision:rev.trim(),date:new Date().toISOString().slice(0,10),status:'In Bearbeitung',blob:file,mime:file.type||plan.mime,created:Date.now()};await db.transaction('rw',db.planRevisions,db.plans,async()=>{await db.planRevisions.add(item);await db.plans.update(plan.id,{revision:item.revision,date:item.date,status:item.status,blob:item.blob,mime:item.mime})});await onReload();await refresh();notify('Neue Revision gespeichert. Markierungen bleiben erhalten und können im Plan angepasst werden.')};
+ const replacePlan=async(plan:Plan,file:File)=>{const rev=await requestText('Neue Planrevision','Revisionskennung',plan.revision==='A'?'B':'');if(!rev?.trim())return;if(revisions.some(r=>r.planId===plan.id&&r.revision===rev.trim()))return showError('Revisionskennung existiert bereits');const item:PlanRevision={id:uid(),projectId,planId:plan.id,revision:rev.trim(),date:new Date().toISOString().slice(0,10),status:'In Bearbeitung',blob:file,mime:file.type||plan.mime,created:Date.now()};await withLoading(()=>db.transaction('rw',db.planRevisions,db.plans,async()=>{await db.planRevisions.add(item);await db.plans.update(plan.id,{revision:item.revision,date:item.date,status:item.status,blob:item.blob,mime:item.mime})}));await onReload();await refresh();notify('Neue Revision gespeichert. Markierungen bleiben erhalten und können im Plan angepasst werden.')};
  const restore=async(plan:Plan,rev:PlanRevision)=>{if(!(await confirmDialog(`Revision ${rev.revision} wieder als aktuelle Fassung verwenden?`,{confirmLabel:'Wiederherstellen',danger:false})))return;await db.plans.update(plan.id,{revision:rev.revision,date:rev.date,status:rev.status,blob:rev.blob,mime:rev.mime});await onReload()};
  const deletePlan=async(plan:Plan)=>{if(!(await confirmDialog(`Plan „${plan.name}“ mit allen Revisionen und Flächenmarkierungen endgültig löschen?`)))return;await db.transaction('rw',db.plans,db.planRevisions,db.planAreas,async()=>{await db.planRevisions.where('planId').equals(plan.id).delete();await db.planAreas.where('planId').equals(plan.id).delete();await db.plans.delete(plan.id)});setChosen('');await onReload();await refresh();notify('Plan gelöscht. Bauteilzuordnungen zu diesem Plan müssen ggf. neu gesetzt werden.')};
  const toggle=(ids:string[],id:string)=>ids.includes(id)?ids.filter(item=>item!==id):[...ids,id];
- const assignments=(buildingIds:string[],partIds:string[],setBuildings:(ids:string[])=>void,setParts:(ids:string[])=>void)=><div className="plan-assignments">
-  <fieldset><legend>Bauwerke</legend>{buildings.map(b=><label key={b.id}><input type="checkbox" checked={buildingIds.includes(b.id)} onChange={()=>setBuildings(toggle(buildingIds,b.id))}/>{b.name}</label>)}</fieldset>
-  <fieldset><legend>Bauteile</legend>{parts.map(p=><label key={p.id}><input type="checkbox" checked={partIds.includes(p.id)} onChange={()=>setParts(toggle(partIds,p.id))}/>{p.shortName} · {p.name}</label>)}</fieldset>
+ const byName=<T extends {name:string}>(a:T,b:T)=>a.name.localeCompare(b.name,'de',{numeric:true,sensitivity:'base'});
+ const sortedBuildings=[...buildings].sort(byName);
+ const assignments=(buildingIds:string[],partIds:string[],change:(buildingIds:string[],partIds:string[])=>void)=><div className="plan-assignments">
+  <fieldset><legend>Bauwerke</legend>{sortedBuildings.map(building=><label key={building.id}>
+   <input type="checkbox" checked={buildingIds.includes(building.id)} onChange={()=>{
+    const ids=toggle(buildingIds,building.id);
+    change(ids,partIds.filter(id=>!parts.some(part=>part.id===id&&part.buildingId===building.id&&!ids.includes(building.id))));
+   }}/>{building.name}</label>)}</fieldset>
+  <fieldset><legend>Bauteile</legend>
+   {!buildingIds.length&&<p>Wähle ein Bauwerk, um dessen Bauteile anzuzeigen.</p>}
+   {sortedBuildings.filter(building=>buildingIds.includes(building.id)).map(building=>{
+    const available=parts.filter(part=>part.buildingId===building.id).sort(byName);
+    return <div key={building.id}><strong>{building.name}</strong>
+     {available.map(part=><label key={part.id}><input type="checkbox" checked={partIds.includes(part.id)}
+      onChange={()=>change(buildingIds,toggle(partIds,part.id))}/>{[part.shortName,part.name].filter(Boolean).join(' · ')}</label>)}
+     {!available.length&&<p>Keine Bauteile zugeordnet.</p>}
+    </div>;
+   })}
+  </fieldset>
  </div>;
  const sortedPlans=[...plans].sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true,sensitivity:'base'}));
  const planGroups=groupBy==='level'?levels.map(([id,name])=>({id,name,plans:sortedPlans.filter(p=>(p.level||'overview')===id)})):
@@ -111,25 +129,7 @@ export default function StructureWorkspace({projectId,plans,parts,categories,onR
       <label>Planebene<select value={importDraft.level} onChange={event=>setImportDraft({...importDraft,level:event.target.value as Plan['level']})}>
        {levels.map(([id,name])=><option key={id} value={id}>{name}</option>)}
       </select></label>
-      <div className="plan-assignments">
-       <fieldset><legend>Bauwerke</legend>
-        {buildings.map(building=><label key={building.id}>
-         <input type="checkbox" checked={importDraft.buildingIds?.includes(building.id)} onChange={()=>{
-          const buildingIds=toggle(importDraft.buildingIds||[],building.id);
-          const partIds=(importDraft.partIds||[]).filter(id=>parts.some(part=>part.id===id&&buildingIds.includes(part.buildingId||'')));
-          setImportDraft({...importDraft,buildingIds,partIds});
-         }}/>{building.name}
-        </label>)}
-        {!importDraft.buildingIds?.length&&<p>Ohne Bauwerkszuordnung</p>}
-       </fieldset>
-       <fieldset><legend>Bauteile</legend>
-        {parts.filter(part=>importDraft.buildingIds?.includes(part.buildingId||'')).map(part=><label key={part.id}>
-         <input type="checkbox" checked={importDraft.partIds?.includes(part.id)} onChange={()=>setImportDraft({...importDraft,partIds:toggle(importDraft.partIds||[],part.id)})}/>
-         {[part.shortName,part.name].filter(Boolean).join(' · ')}
-        </label>)}
-        {!parts.some(part=>importDraft.buildingIds?.includes(part.buildingId||''))&&<p>{importDraft.buildingIds?.length?'Den ausgewählten Bauwerken sind keine Bauteile zugeordnet.':'Wähle ein Bauwerk, um dessen Bauteile anzuzeigen.'}</p>}
-       </fieldset>
-      </div>
+      {assignments(importDraft.buildingIds||[],importDraft.partIds||[],(buildingIds,partIds)=>setImportDraft({...importDraft,buildingIds,partIds}))}
      </section>
      <section className="plan-import-section">
       <h3>Planattribute</h3>
@@ -156,6 +156,7 @@ export default function StructureWorkspace({projectId,plans,parts,categories,onR
  }</GuardedDialog>}<div className="structure-layout"><aside className="structure-tree">{planGroups.map(({id,name,plans:groupPlans})=><div className="plan-list-group" key={id}><h3><Layers size={16}/> {name}</h3>{groupPlans.map(p=><button type="button" key={p.id} className="plan-list-item" aria-pressed={active?.id===p.id} onClick={()=>setChosen(p.id)}><MapPinned size={15}/><span>{p.name}</span><small>{p.revision}</small></button>)}</div>)}</aside><div className="structure-detail">{active?<><h2>{active.name}</h2><p>{active.number||'Ohne Plannummer'} · Revision {active.revision||'–'} · {active.status||'In Bearbeitung'}</p><div className="plan-detail-actions"><button onClick={()=>setPlanDraft({...active})}><Pencil size={16}/> Planattribute bearbeiten</button><label className="tool"><History size={16}/> Neue Revision<input hidden type="file" accept=".pdf,image/*" onChange={e=>{const f=e.target.files?.[0];if(f)void replacePlan(active,f);e.target.value=''}}/></label><button className="primary" type="button" onClick={()=>onOpenPlan?.(active.id)}><MapPinned size={16}/> Plan öffnen</button><button type="button" onClick={()=>onAsBuilt?.(active.id)}><Pencil size={16}/> In Bestandsplanung öffnen</button><button className="danger" onClick={()=>void deletePlan(active)}><Trash2 size={16}/> Plan löschen</button></div><dl><dt>Bauwerke</dt><dd>{buildings.filter(b=>planBuildingIds(active,parts).includes(b.id)).map(b=>b.name).join(", ")||"–"}</dd><dt>Bauteile</dt><dd>{parts.filter(p=>planPartIds(active).includes(p.id)).map(p=>p.name).join(", ")||"–"}</dd></dl><h3>Revisionshistorie</h3>{revisions.filter(r=>r.planId===active.id).sort((a,b)=>b.created-a.created).map(r=><div className="revision-row" key={r.id}><span>{r.revision} · {r.date} · {r.status}</span><button onClick={()=>restore(active,r)}><CheckCircle2 size={15}/> Aktivieren</button></div>)}<p><Move size={15}/> Bestehende Pins und Polygone bleiben bei Planrevisionen erhalten. Positionen bei Bedarf im Plan neu ausrichten.</p><p>{areas.filter(a=>a.planId===active.id).length} Flächenmarkierungen zugeordnet</p></>:<p>Bitte einen Plan hinzufügen.</p>}</div></div></>}
  {buildingDraft&&<BuildingEditor building={buildingDraft} onClose={()=>setBuildingDraft(null)} onSaved={async()=>{await refresh();await onReload()}}/>}
  {partDraft&&<GuardedDialog value={partDraft} onDiscard={()=>setPartDraft(null)}>{requestClose=><form className="modal small" onSubmit={e=>{e.preventDefault();void savePart()}}><h2>Bauteil bearbeiten</h2><label>Bezeichnung<input required value={partDraft.name} onChange={e=>setPartDraft({...partDraft,name:e.target.value})}/></label><label>Kurzbezeichnung (1–5 Zeichen)<input required maxLength={5} value={partDraft.shortName||''} onChange={e=>setPartDraft({...partDraft,shortName:e.target.value})}/></label><label>Bauwerk<select required value={partDraft.buildingId||''} onChange={e=>setPartDraft({...partDraft,buildingId:e.target.value})}><option value="">Bauwerk wählen</option>{buildings.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Kategorie<select value={partDraft.categoryId} onChange={e=>setPartDraft({...partDraft,categoryId:e.target.value})}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Pinform<select value={partDraft.pinShape||'Kreis'} onChange={e=>setPartDraft({...partDraft,pinShape:e.target.value})}>{shapes.map(s=><option key={s}>{s}</option>)}</select></label><label>Deckkraft ({partDraft.pinOpacity??100}%)<input type="range" min="10" max="100" step="5" value={partDraft.pinOpacity??100} onChange={e=>setPartDraft({...partDraft,pinOpacity:Number(e.target.value)})}/></label><label>Beschreibung<textarea value={partDraft.description} onChange={e=>setPartDraft({...partDraft,description:e.target.value})}/></label><div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary">Speichern</button></div></form>}</GuardedDialog>}
- {planDraft&&<GuardedDialog value={planDraft} onDiscard={()=>setPlanDraft(null)}>{requestClose=><form className="modal small" onSubmit={e=>{e.preventDefault();void savePlan()}}><h2>Plan bearbeiten</h2><label>Bezeichnung<input required value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label><label>Plan-Ablagekategorie<select value={planDraft.archiveCategoryId||''} onChange={e=>setPlanDraft({...planDraft,archiveCategoryId:e.target.value})}><option value="">Noch nicht zugeordnet</option>{planArchiveCategories.map(c=><option key={c.id} value={c.id}>{c.code||''} {c.name}</option>)}</select></label><label>Plannummer<input value={planDraft.number} onChange={e=>setPlanDraft({...planDraft,number:e.target.value})}/></label><label>Ebene<select value={planDraft.level||'overview'} onChange={e=>setPlanDraft({...planDraft,level:e.target.value as Plan['level']})}>{levels.map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label><label>Plantyp<select value={planDraft.type||'Ausführungsplan'} onChange={e=>setPlanDraft({...planDraft,type:e.target.value})}>{types.map(t=><option key={t}>{t}</option>)}</select></label><label>Prüfstatus<select value={planDraft.status||'In Bearbeitung'} onChange={e=>setPlanDraft({...planDraft,status:e.target.value})}>{statuses.map(t=><option key={t}>{t}</option>)}</select></label> {assignments(directPlanBuildingIds(planDraft),planPartIds(planDraft),buildingIds=>setPlanDraft({...planDraft,buildingId:undefined,buildingIds}),partIds=>setPlanDraft({...planDraft,partId:undefined,partIds}))}<label>Beschreibung<textarea value={planDraft.description} onChange={e=>setPlanDraft({...planDraft,description:e.target.value})}/></label><div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary">Speichern</button></div></form>}</GuardedDialog>}
+ {planDraft&&<GuardedDialog value={planDraft} onDiscard={()=>setPlanDraft(null)}>{requestClose=><form className="modal small" onSubmit={e=>{e.preventDefault();void savePlan()}}><h2>Plan bearbeiten</h2><label>Bezeichnung<input required value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label><label>Plan-Ablagekategorie<select value={planDraft.archiveCategoryId||''} onChange={e=>setPlanDraft({...planDraft,archiveCategoryId:e.target.value})}><option value="">Noch nicht zugeordnet</option>{planArchiveCategories.map(c=><option key={c.id} value={c.id}>{c.code||''} {c.name}</option>)}</select></label><label>Plannummer<input value={planDraft.number} onChange={e=>setPlanDraft({...planDraft,number:e.target.value})}/></label><label>Ebene<select value={planDraft.level||'overview'} onChange={e=>setPlanDraft({...planDraft,level:e.target.value as Plan['level']})}>{levels.map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></label><label>Plantyp<select value={planDraft.type||'Ausführungsplan'} onChange={e=>setPlanDraft({...planDraft,type:e.target.value})}>{types.map(t=><option key={t}>{t}</option>)}</select></label><label>Prüfstatus<select value={planDraft.status||'In Bearbeitung'} onChange={e=>setPlanDraft({...planDraft,status:e.target.value})}>{statuses.map(t=><option key={t}>{t}</option>)}</select></label> {assignments(planBuildingIds(planDraft,parts),planPartIds(planDraft),(buildingIds,partIds)=>
+ setPlanDraft({...planDraft,buildingId:undefined,partId:undefined,buildingIds,partIds}))}<label>Beschreibung<textarea value={planDraft.description} onChange={e=>setPlanDraft({...planDraft,description:e.target.value})}/></label><div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary">Speichern</button></div></form>}</GuardedDialog>}
  </section>
 }

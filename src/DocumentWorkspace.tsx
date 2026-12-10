@@ -1,7 +1,8 @@
+import {useLoadingIndicator} from './LoadingIndicator';
 import DocumentMedia from './DocumentMedia';
 import AreaHeading from './AreaHeading';
 import GuardedDialog,{useConfirmDiscard} from './GuardedDialog';
-import {downloadBlob} from './pdfExport';
+import {downloadBlob,projectExportName} from './pdfExport';
 import {showError} from './dialogs';
 import {effectiveCategories} from './categoryService';
 import {confirmDialog} from './dialogs';
@@ -17,13 +18,14 @@ type Assignment={partIds:string[];buildingIds:string[]};
 type ImportFile=Assignment&{id:string;file:File;kind:string;archiveCategoryId:string};
 const emptyAssignment:Assignment={partIds:[],buildingIds:[]};
 
-export default function DocumentWorkspace({projectId,parts,buildings,initialDocument,initialPartId='',onCountChange}:{initialDocument?:ConstructionDocument;projectId:string;parts:Part[];buildings:Building[];initialPartId?:string;onCountChange?:()=>void}){
+export default function DocumentWorkspace({shortName,projectId,parts,buildings,initialDocument,initialPartId='',onCountChange}:{shortName?:string;initialDocument?:ConstructionDocument;projectId:string;parts:Part[];buildings:Building[];initialPartId?:string;onCountChange?:()=>void}){
  const [archiveCategories,setArchiveCategories]=useState<import('./db').AppCategory[]>([]);
  useEffect(()=>{void effectiveCategories('quality',projectId).then(setArchiveCategories)},[projectId]);
  const [kinds,setKinds]=useState<string[]>(defaultKinds);const [pending,setPending]=useState<ImportFile[]>([]),[importing,setImporting]=useState(false);
  const discardImport=useConfirmDiscard(()=>setPending([]),importing,pending.some(item=>
   !!item.archiveCategoryId||item.buildingIds.length>0||item.kind!==(kinds.includes(suggestKind(item.file.name))?suggestKind(item.file.name):'Sonstiges Dokument')||
   item.partIds.join()!==suggestParts(item.file.name,parts).map(p=>p.id).join()));
+ useLoadingIndicator(importing);
  const [marked,setMarked]=useState<string[]>([]),[bulkKind,setBulkKind]=useState(''),[bulkAssignment,setBulkAssignment]=useState<Assignment>(emptyAssignment),[bulkAction,setBulkAction]=useState<'add'|'remove'|'replace'>('add'),[onlyUnassigned,setOnlyUnassigned]=useState(false),[sort,setSort]=useState<'newest'|'oldest'|'name'|'kind'>('newest'),[busy,setBusy]=useState(false);
  const [items,setItems]=useState<ConstructionDocument[]>([]),[search,setSearch]=useState(''),[partFilter,setPartFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[selected,setSelected]=useState<ConstructionDocument|null>(initialDocument??null),[edit,setEdit]=useState<ConstructionDocument|null>(null),[url,setUrl]=useState('');
  const [picker,setPicker]=useState<{assignment:Assignment;apply:(value:Assignment)=>void}|null>(null);
@@ -92,7 +94,7 @@ export default function DocumentWorkspace({projectId,parts,buildings,initialDocu
  async function removeBulk(){if(!selectedIds.length||busy||!(await confirmDialog(`${selectedIds.length} Dokumente endgültig löschen?`)))return;setBusy(true);try{await db.documents.bulkDelete(selectedIds);setMarked([]);setSelected(null);await reload();onCountChange?.()}catch(e){showError('Löschen fehlgeschlagen: '+String(e))}finally{setBusy(false)}}
  async function save(){if(!edit)return;await db.documents.put(edit);setSelected(edit);setEdit(null);await reload();onCountChange?.()}
  async function remove(d:ConstructionDocument){if(!(await confirmDialog(`Dokument „${d.name}“ endgültig löschen?`)))return;await db.documents.delete(d.id);setSelected(null);await reload();onCountChange?.()}
- const download=(d:ConstructionDocument)=>downloadBlob(d.original,d.name);
+ const download=(d:ConstructionDocument)=>downloadBlob(d.original,projectExportName(d.name,shortName));
  return <section className="section doc-workspace"><div className="parts-heading"><div><AreaHeading area="Qualitätsnachweise"/><p>Originaldateien lokal speichern und Bauteilen zuordnen.</p></div><label className="primary doc-upload"><Upload size={17}/> Dokumente hinzufügen<input hidden multiple type="file" accept="application/pdf,image/*" onChange={e=>{queueFiles(e.target.files);e.target.value=''}}/></label></div>
  
  {pending.length>0&&<div className="import-review">

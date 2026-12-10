@@ -47,13 +47,49 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
  const [markerPreview,setMarkerPreview]=useState<{target:MarkerDrag['target'];points:Pt[]}|null>(null);
  const [markerSaving,setMarkerSaving]=useState(false);
  const [moveHelp,setMoveHelp]=useState(false);
- const [selectedPin,setSelectedPin]=useState('');
+ const [selectedPin,setSelectedPin]=useState<{part:Part;marker?:PlanArea}|null>(null);
  useLayoutEffect(()=>{
   rememberViewport?.({view,page,showPins,showAreas,transparentPins,transparentAreas,categoryFilter,showMarkTools,showViewTools,revision:plan.revision});
  },[view,page,showPins,showAreas,transparentPins,transparentAreas,categoryFilter,showMarkTools,showViewTools,plan.revision,rememberViewport]);
  useEffect(()=>{db.planAreas.where('planId').equals(plan.id).toArray().then(setAreas)},[plan.id]);const savePolygon=async(points=polygonPoints)=>{if(points.length<3||!polygonTarget)return;const [entityType,entityId]=polygonTarget.split(':');await db.planAreas.put({id:uid(),markerType:'area',color:areaColor,projectId:plan.projectId,planId:plan.id,page,entityType:entityType as 'building'|'part',entityId,points});setAreas(await db.planAreas.where('planId').equals(plan.id).toArray());setPolygonPoints([]);setPolygonMode(false)};const createEntity=async()=>{const name=newName.trim(),shortName=newShort.trim();if(!name||!shortName||shortName.length>5)return;if(markTarget==='part'&&!newBuilding)return;const id=uid();if(markTarget==='building'){await db.buildings.add({id,projectId:plan.projectId,name,shortName,description:'',created:Date.now(),color:newBuildingColor})}else{await db.parts.add({id,projectId:plan.projectId,planId:'',name,shortName,categoryId:categories[0]?.id||'',description:'',x:-1,y:-1,buildingId:newBuilding,building:buildings.find(b=>b.id===newBuilding)?.name||'',updated:Date.now()})}await onReload?.();if(markTarget==='part')setMarkBuilding(newBuilding);setMarkEntity(markTarget+':'+id);setPolygonTarget(markTarget+':'+id);setCreating(false);setNewName('');setNewShort('');setNewBuildingColor(DEFAULT_BUILDING_COLOR)};
  const deleteArea=async(id:string,message='Nur diese Flächenmarkierung entfernen? Das Bauwerk/Bauteil bleibt erhalten.')=>{if(!(await confirmDialog(message,{confirmLabel:'Entfernen'})))return;await db.planAreas.delete(id);setAreas(await db.planAreas.where('planId').equals(plan.id).toArray());setEditArea('')};
- const deletePin=async(part:Part)=>{if(!(await confirmDialog('Nur diesen Pin vom Plan entfernen? Das Bauteil bleibt erhalten.',{confirmLabel:'Entfernen'})))return;await db.parts.update(part.id,{planId:'',x:-1,y:-1});await onReload?.()};
+ const deletePin=async(part:Part,marker?:PlanArea)=>{
+  const message='Nur diesen Pin vom Plan entfernen? Das Bauteil bleibt erhalten.';
+  if(marker){
+   await deleteArea(marker.id,message);
+  }else{
+   if(!(await confirmDialog(message,{confirmLabel:'Entfernen'})))return;
+   await db.transaction('rw',db.parts,async()=>{
+    const current=await db.parts.get(part.id);
+    if(current?.planId===plan.id&&(current.page||1)===page)
+     await db.parts.update(part.id,{planId:'',x:-1,y:-1,updated:Date.now()});
+   });
+   await onReload?.();
+  }
+  setSelectedPin(null);
+ };
+ const placePin=async(point:Pt)=>{
+  const [kind,entityId]=markEntity.split(':');
+  if(!entityId)return;
+  const entityType=kind==='part'?'part':'building';
+  try{
+   await db.transaction('rw',db.parts,db.planAreas,async()=>{
+    const existing=await db.planAreas.where('planId').equals(plan.id)
+     .filter(area=>area.entityType===entityType&&area.entityId===entityId&&area.markerType==='pin'&&area.page===page).first();
+    if(existing&&entityType==='part'){await db.planAreas.update(existing.id,{points:[point]});return}
+    if(entityType==='part'){
+     const part=await db.parts.get(entityId);
+     if(!part)throw Error('Das Bauteil ist nicht mehr verfügbar.');
+     if(!part.planId||(part.planId===plan.id&&(part.page||1)===page)){
+      await db.parts.update(entityId,{...point,planId:plan.id,page,updated:Date.now()});return;
+     }
+    }
+    await db.planAreas.add({id:uid(),projectId:plan.projectId,planId:plan.id,page,entityType,entityId,markerType:'pin',points:[point]});
+   });
+   setAreas(await db.planAreas.where('planId').equals(plan.id).toArray());
+   await onReload?.();
+  }catch(error){showError('Pin konnte nicht gespeichert werden: '+String(error))}
+ };
  const buildingColorFor=(target:string)=>{
   const [type,id]=target.split(':');
   return type==='building'?buildings.find(building=>building.id===id)?.color:undefined;
@@ -191,13 +227,18 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
   if(area){if(moveMarkers)pickArea(area);else openArea(area)}
   else if(moveMarkers)clearMarkerSelection();
  }
- if(e.type==='pointerup'&&wasSingle&&origin&&Math.hypot(p.x-origin.x,p.y-origin.y)<7&&polygonMode&&e.detail<2){const q=locate(p);if(q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1)setPolygonPoints(old=>[...old,q])}if(e.type==='pointerup'&&wasSingle&&origin&&Math.hypot(p.x-origin.x,p.y-origin.y)<7&&markMode){const q=locate(p);if(q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1){if(markTarget==='part'&&!markEntity){onCreate(q.x,q.y,page)}else if(markEntity){const [kind,id]=markEntity.split(':');if(kind==='part'){void db.parts.update(id,{x:q.x,y:q.y,planId:plan.id,page}).then(()=>onReload?.())}else{void db.planAreas.put({id:uid(),projectId:plan.projectId,planId:plan.id,page,entityType:'building',entityId:id,markerType:'pin',points:[{x:q.x,y:q.y}]}).then(async()=>setAreas(await db.planAreas.where('planId').equals(plan.id).toArray()))}}setMarkMode(false)}}if(pointers.current.size<2)gesture.current=null;start.current=null};
+ if(e.type==='pointerup'&&wasSingle&&origin&&Math.hypot(p.x-origin.x,p.y-origin.y)<7&&polygonMode&&e.detail<2){const q=locate(p);if(q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1)setPolygonPoints(old=>[...old,q])}if(e.type==='pointerup'&&wasSingle&&origin&&Math.hypot(p.x-origin.x,p.y-origin.y)<7&&markMode){const q=locate(p);if(q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1){if(markTarget==='part'&&!markEntity){onCreate(q.x,q.y,page)}else if(markEntity)void placePin(q);}setMarkMode(false)}if(pointers.current.size<2)gesture.current=null;start.current=null};
  useEffect(()=>{
   if(!focusPart||focusPart.planId!==plan.id||size.w<=1||viewport.w<=1||focusPart.x<0||focusPart.y<0)return;
   setPage(focusPart.page||1);
   setView(v=>{const scale=Math.max(2,v.scale);return {scale,tx:(.5-focusPart.x)*width*scale,ty:(.5-focusPart.y)*height*scale}});
   onPartFocused?.();
  },[focusPart,plan.id,width,height,size.w,viewport.w,onPartFocused]);
+ const renderPartPin=(p:Part,pin?:PlanArea)=>{
+  const point=pin?displayedPoints(pin)[0]:displayedPin(p);
+  return <button type="button" className="plan-pin" key={pin?.id||p.id} style={{left:`${point.x*100}%`,top:`${point.y*100}%`,opacity:transparentPins?.35:(p.pinOpacity??100)/100,transform:`translate(-50%,-50%) scale(${1/view.scale})`,borderRadius:p.pinShape==='Quadrat'?'2px':p.pinShape==='Rechteck'?'4px':p.pinShape==='Oval'?'50%':p.pinShape==='Raute'?'2px':p.pinShape==='Dreieck'?'2px':'50%',clipPath:p.pinShape==='Dreieck'?'polygon(50% 0%,0% 100%,100% 100%)':p.pinShape==='Raute'?'polygon(50% 0%,100% 50%,50% 100%,0% 50%)':undefined,background:partColor(p)||DEFAULT_BUILDING_COLOR,color:readableOn(partColor(p)||DEFAULT_BUILDING_COLOR)}} title={p.name}
+ {...dragHandlers(pin?{kind:'area',id:pin.id}:{kind:'part',id:p.id},pin?pin.points:[p])} onContextMenu={e=>{e.preventDefault();e.stopPropagation();void deletePin(p,pin)}} onClick={e=>{e.stopPropagation();if(!moveMarkers){setSelectedPin({part:p,marker:pin});onSelect(p)}}}>{(p.shortName||p.number||p.name.slice(0,2)).slice(0,5).toUpperCase()}</button>;
+ };
  const primaryTools=<><div className="vc-group vc-toggles">
  <button type="button" aria-label="Markierungen" title="Markierungen" aria-expanded={showMarkTools} aria-controls="plan-mark-tools" onClick={()=>setShowMarkTools(open=>!open)}><MapPin size={16}/><span>Markierungen</span></button>
  <button type="button" aria-label="Anzeige &amp; Filter" title="Anzeige &amp; Filter" aria-expanded={showViewTools} aria-controls="plan-view-tools" onClick={()=>setShowViewTools(open=>!open)}><SlidersHorizontal size={16}/><span>Anzeige &amp; Filter</span></button>
@@ -226,7 +267,7 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
  <button disabled={polygonMode} onClick={()=>{
   setNewBuilding(sortedBuildings.some(building=>building.id===markBuilding)?markBuilding:'');
   setCreating(true);setMarkMode(false);
- }}><Plus size={16}/> Neu erstellen</button><button disabled={!markEntity||polygonMode} className={markMode?'selected':''} onClick={()=>{setMarkMode(true);setPolygonMode(false);setPolygonPoints([])}}><MapPin size={16}/> Pin</button><button disabled={!markEntity||polygonMode} className={polygonMode?'selected':''} onClick={()=>{setPolygonMode(true);setPolygonTarget(markEntity);setMarkMode(false);setPolygonPoints([])}}><Pentagon size={16}/> Fläche</button></>}{polygonMode&&<>{!polygonColor&&<label className="area-color-control" title="Flächenfarbe">Farbe <input type="color" aria-label="Farbe der neuen Fläche" value={areaColor} onChange={e=>setAreaColor(e.target.value)}/></label>}<button disabled={polygonPoints.length<3} onClick={()=>void savePolygon()}><Check size={16}/> Schließen</button><button disabled={!polygonPoints.length} onClick={()=>setPolygonPoints(p=>p.slice(0,-1))}><Undo2 size={16}/></button><button aria-label="Fläche verwerfen" onClick={()=>void discardMarking()}><X size={16}/></button></>}{selectedPin&&<><button className="danger" onClick={()=>{const pin=parts.find(p=>p.id===selectedPin);if(pin)void deletePin(pin).then(()=>setSelectedPin(''))}}><Trash2 size={16}/> Pin entfernen</button><button onClick={()=>setSelectedPin('')}><X size={16}/></button></>}<button type="button" aria-pressed={moveMarkers} className={moveMarkers?'selected':''} onClick={()=>void toggleMoveMode()} disabled={markerSaving}>
+ }}><Plus size={16}/> Neu erstellen</button><button disabled={!markEntity||polygonMode} className={markMode?'selected':''} onClick={()=>{setMarkMode(true);setPolygonMode(false);setPolygonPoints([])}}><MapPin size={16}/> Pin</button><button disabled={!markEntity||polygonMode} className={polygonMode?'selected':''} onClick={()=>{setPolygonMode(true);setPolygonTarget(markEntity);setMarkMode(false);setPolygonPoints([])}}><Pentagon size={16}/> Fläche</button></>}{polygonMode&&<>{!polygonColor&&<label className="area-color-control" title="Flächenfarbe">Farbe <input type="color" aria-label="Farbe der neuen Fläche" value={areaColor} onChange={e=>setAreaColor(e.target.value)}/></label>}<button disabled={polygonPoints.length<3} onClick={()=>void savePolygon()}><Check size={16}/> Schließen</button><button disabled={!polygonPoints.length} onClick={()=>setPolygonPoints(p=>p.slice(0,-1))}><Undo2 size={16}/></button><button aria-label="Fläche verwerfen" onClick={()=>void discardMarking()}><X size={16}/></button></>}{selectedPin&&(selectedPin.marker?.page??selectedPin.part.page??1)===page&&<><button className="danger" onClick={()=>void deletePin(selectedPin.part,selectedPin.marker)}><Trash2 size={16}/> Pin entfernen</button><button onClick={()=>setSelectedPin(null)}><X size={16}/></button></>}<button type="button" aria-pressed={moveMarkers} className={moveMarkers?'selected':''} onClick={()=>void toggleMoveMode()} disabled={markerSaving}>
  <Move size={16}/> Markierung verschieben
  </button>
  {moveMarkers&&originalArea&&originalArea.page===page&&<>
@@ -250,7 +291,7 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
  
 
 
- <div className="viewer-sheet" style={{width,height,transform:`translate(calc(-50% + ${view.tx}px),calc(-50% + ${view.ty}px)) scale(${view.scale})`}}><canvas ref={canvas} style={{width:'100%',height:'100%'}}/>{detailPage&&<PdfPlanDetail page={detailPage} viewportRef={stage} view={view}/>}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}>{areas.filter(a=>showAreas&&a.page===page).map(a=>{const points=displayedPoints(a).map(pt=>`${pt.x*1000},${pt.y*1000}`).join(' ');return a.markerType==='pin'?null:<g key={a.id}><polygon opacity={transparentAreas?0.25:1} points={points} fill={markerColor(a)} fillOpacity={transparentAreas?0.035:0.18} stroke={markerColor(a)} strokeWidth={(editArea===a.id?4:2)/Math.max(1,view.scale)} vectorEffect="non-scaling-stroke"/></g>})}{polygonPoints.length>0&&<polyline points={polygonPoints.map(pt=>`${pt.x*1000},${pt.y*1000}`).join(' ')} fill="none" stroke={polygonColor||areaColor} strokeWidth={3/Math.max(1,view.scale)} vectorEffect="non-scaling-stroke"/>}</svg>{areas.filter(area=>area.page===page&&(area.markerType==='pin'?showPins:showAreas)).map(area=>{
+ <div className="viewer-sheet" style={{width,height,transform:`translate(calc(-50% + ${view.tx}px),calc(-50% + ${view.ty}px)) scale(${view.scale})`}}><canvas ref={canvas} style={{width:'100%',height:'100%'}}/>{detailPage&&<PdfPlanDetail page={detailPage} viewportRef={stage} view={view}/>}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}>{areas.filter(a=>showAreas&&a.page===page).map(a=>{const points=displayedPoints(a).map(pt=>`${pt.x*1000},${pt.y*1000}`).join(' ');return a.markerType==='pin'?null:<g key={a.id}><polygon opacity={transparentAreas?0.25:1} points={points} fill={markerColor(a)} fillOpacity={transparentAreas?0.035:0.18} stroke={markerColor(a)} strokeWidth={(editArea===a.id?4:2)/Math.max(1,view.scale)} vectorEffect="non-scaling-stroke"/></g>})}{polygonPoints.length>0&&<polyline points={polygonPoints.map(pt=>`${pt.x*1000},${pt.y*1000}`).join(' ')} fill="none" stroke={polygonColor||areaColor} strokeWidth={3/Math.max(1,view.scale)} vectorEffect="non-scaling-stroke"/>}</svg>{areas.filter(area=>area.page===page&&(area.markerType==='pin'?showPins&&area.entityType==='building':showAreas)).map(area=>{
   const label=area.entityType==='building'?buildings.find(building=>building.id===area.entityId):parts.find(part=>part.id===area.entityId);
   const points=displayedPoints(area);
   if(!points.length)return null;
@@ -279,7 +320,10 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
   <button type="button" key={'vertex'+index} className="area-vertex" title={'Eckpunkt '+(index+1)+' verschieben'}
    style={{left:`${point.x*100}%`,top:`${point.y*100}%`,transform:`translate(-50%,-50%) scale(${1/Math.max(1,view.scale)})`}}
    {...dragHandlers({kind:'area',id:originalArea.id,vertex:index},originalArea.points)}/>)}
- {parts.filter(p=>showPins&&(!categoryFilter||p.categoryId===categoryFilter)&&p.planId===plan.id&&(p.page||1)===page&&p.x>=0&&p.y>=0).map(p=><button type="button" className="plan-pin" key={p.id} style={{left:`${displayedPin(p).x*100}%`,top:`${displayedPin(p).y*100}%`,opacity:transparentPins?.35:(p.pinOpacity??100)/100,transform:`translate(-50%,-50%) scale(${1/view.scale})`,borderRadius:p.pinShape==='Quadrat'?'2px':p.pinShape==='Rechteck'?'4px':p.pinShape==='Oval'?'50%':p.pinShape==='Raute'?'2px':p.pinShape==='Dreieck'?'2px':'50%',clipPath:p.pinShape==='Dreieck'?'polygon(50% 0%,0% 100%,100% 100%)':p.pinShape==='Raute'?'polygon(50% 0%,100% 50%,50% 100%,0% 50%)':undefined,background:partColor(p)||DEFAULT_BUILDING_COLOR,color:readableOn(partColor(p)||DEFAULT_BUILDING_COLOR)}} title={p.name}
- {...dragHandlers({kind:'part',id:p.id},[p])} onContextMenu={e=>{e.preventDefault();e.stopPropagation();void deletePin(p)}} onClick={e=>{e.stopPropagation();if(!moveMarkers){setSelectedPin(p.id);onSelect(p)}}}>{(p.shortName||p.number||p.name.slice(0,2)).slice(0,5).toUpperCase()}</button>)}</div>
- {buildingDraft&&<BuildingEditor building={buildingDraft} onClose={()=>setBuildingDraft(null)} onSaved={async()=>{await onReload?.()}}/>}{pdf&&pages>1&&<div className="viewer-pages"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>‹</button>Seite {page} / {pages}<button disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></div>}{showPins&&<div className="viewer-pin-count">{parts.filter(p=>p.planId===plan.id&&(p.page||1)===page&&(!categoryFilter||p.categoryId===categoryFilter)).length} Bauteile auf dieser Seite</div>}</div></div>
+ {showPins&&parts.filter(part=>!categoryFilter||part.categoryId===categoryFilter).flatMap(part=>{
+  const pins=areas.filter(area=>area.entityType==='part'&&area.entityId===part.id&&area.markerType==='pin'&&area.page===page&&area.points.length);
+  const legacy=part.planId===plan.id&&(part.page||1)===page&&part.x>=0&&part.y>=0;
+  return [...(legacy?[renderPartPin(part)]:[]),...pins.map(pin=>renderPartPin(part,pin))];
+ })}</div>
+ {buildingDraft&&<BuildingEditor building={buildingDraft} onClose={()=>setBuildingDraft(null)} onSaved={async()=>{await onReload?.()}}/>}{pdf&&pages>1&&<div className="viewer-pages"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>‹</button>Seite {page} / {pages}<button disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></div>}{showPins&&<div className="viewer-pin-count">{parts.filter(p=>(!categoryFilter||p.categoryId===categoryFilter)&&((p.planId===plan.id&&(p.page||1)===page&&p.x>=0&&p.y>=0)||areas.some(area=>area.entityType==='part'&&area.entityId===p.id&&area.markerType==='pin'&&area.page===page))).length} Bauteile auf dieser Seite</div>}</div></div>
 }

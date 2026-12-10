@@ -1,3 +1,4 @@
+import {projectExportName} from './pdfExport';
 import {photoPartIds} from './photoLinks';
 import {uniqueChanges} from './asBuiltGroups';
 import {documentMatchesPart} from './documentLinks';
@@ -6,8 +7,8 @@ import {db,type Part,type Photo,type ConstructionDocument,type AsBuiltChange,typ
 import {detectEvidence,evidence as checklist,evidenceStatus,saveEvidenceCheck,type EvidenceKey} from './evidence';
 import {showError} from './dialogs';
 
-type Props={onRecordWork:()=>void;part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
-export default function PartDossier({part,photos,documents,plans,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
+type Props={shortName?:string;onRecordWork:()=>void;part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
+export default function PartDossier({shortName,part,photos,documents,plans,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
  const [tab,setTab]=useState<'status'|'photos'|'documents'|'changes'>('status');
  const [checks,setChecks]=useState<PartCheck[]>([]);
  const [saving,setSaving]=useState(false);
@@ -40,7 +41,7 @@ export default function PartDossier({part,photos,documents,plans,onOpenPhotos,on
   <label className="evidence-secondary"><input type="checkbox" aria-label={label+' – Nicht zutreffend'} checked={excluded.has(key)} disabled={saving} onChange={e=>void toggle(key,{notApplicable:e.target.checked})}/> Nicht zutreffend</label>
  </div>)}</div></div>}
  {tab==='photos'&&<div className="dossier-content">{partPhotos.length?<div className="dossier-photo-grid">{partPhotos.map(p=><a key={p.id} href={urls[p.id]} target="_blank" rel="noreferrer" title={p.name}><img src={urls[p.id]} alt={p.name||'Bauteilfoto'} loading="lazy"/><span>{p.name||'Foto'}{p.captured?' · '+p.captured:''}</span></a>)}</div>:<p className="dossier-empty">Noch keine Fotos zugeordnet.</p>}<button type="button" onClick={onOpenPhotos}>Fotodokumentation öffnen</button></div>}
- {tab==='documents'&&<div className="dossier-content">{partDocs.length?<div className="dossier-file-list">{partDocs.map(d=><a key={d.id} href={urls[d.id]} download={d.name||'Dokument'}><span><strong>{d.name}</strong><small>{d.kind||'Dokument'} · {new Date(d.created).toLocaleDateString('de-DE')}</small></span><span>Herunterladen ↓</span></a>)}</div>:<p className="dossier-empty">Noch keine Dokumente zugeordnet.</p>}<button type="button" onClick={onOpenDocuments}>Dokumentenverwaltung öffnen</button></div>}
+ {tab==='documents'&&<div className="dossier-content">{partDocs.length?<div className="dossier-file-list">{partDocs.map(d=><a key={d.id} href={urls[d.id]} download={projectExportName(d.name||'Dokument',shortName)}><span><strong>{d.name}</strong><small>{d.kind||'Dokument'} · {new Date(d.created).toLocaleDateString('de-DE')}</small></span><span>Herunterladen ↓</span></a>)}</div>:<p className="dossier-empty">Noch keine Dokumente zugeordnet.</p>}<button type="button" onClick={onOpenDocuments}>Dokumentenverwaltung öffnen</button></div>}
  {tab==='changes'&&<div className="dossier-content">{changes.length?<div className="dossier-file-list">{changes.map(c=><div className="dossier-change" key={c.id}><strong>{c.number?c.number+' · ':''}{c.name||'Bestandsänderung'}</strong><small>{c.status||'Ohne Status'} · {c.date||new Date(c.created).toLocaleDateString('de-DE')} · {plans.find(p=>p.id===c.planId)?.name||'Plan nicht vorhanden'}</small><p>{c.description}</p></div>)}</div>:<p className="dossier-empty">Noch keine Bestandsänderungen mit diesem Bauteil verknüpft.</p>}</div>}
  </section>
 }

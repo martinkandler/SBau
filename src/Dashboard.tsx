@@ -176,11 +176,11 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       <section className="dash-card" aria-labelledby="dash-h-bill">
         <h2 id="dash-h-bill">Abrechnungsvorbereitung</h2>
         {billing?<><dl className="dash-billing-totals">
-          <div><dt>Zuletzt bearbeiteter Zettel</dt>
+          <div><dt>Vrsl. Betrag des letzten Zettels (netto)</dt>
             <dd>{billing.latest?formatAmount(billing.latestAmount):'–'}</dd>
             {billing.latest&&<dd className="dash-billing-note">{billing.latest.name} · {billing.latest.status}</dd>}
           </div>
-          <div><dt>Alle Abrechnungszettel (netto)</dt><dd>{formatAmount(billing.totalAmount)}</dd></div>
+          <div><dt>Vrsl. Gesamtsumme aller Zettel (netto)</dt><dd>{formatAmount(billing.totalAmount)}</dd></div>
         </dl>
         {billing.missingAmounts>0&&<p className="dash-billing-note">{billing.missingAmounts} {billing.missingAmounts===1?'Leistung ohne berechenbaren Betrag':'Leistungen ohne berechenbaren Betrag'}</p>}
         <dl className="dash-facts">
@@ -208,7 +208,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
         </ul>:<p className="dash-empty">Noch keine Fotos oder Dokumente.</p>}
       </section>
       <section className="dash-card" aria-labelledby="dash-h-months">
-        <h2 id="dash-h-months">Abrechnungsbeträge nach Monat</h2>
+        <h2 id="dash-h-months">Vrsl. Abrechnungsbeträge nach Monat</h2>
         <p className="dash-billing-note">Netto nach Enddatum des Abrechnungszettels · alle Zettelstatus</p>
         {billing?<ul className="dash-months">{billing.months.map(month=><li key={month.key}>
           <span>{month.label}</span>

@@ -1,6 +1,7 @@
+import {useLoadingIndicator} from './LoadingIndicator';
 import {createPortal} from 'react-dom';
 import {exportPacket,importPacket,readPacket,setExportedPacket} from './projectPacket';
-import {downloadBlob} from './pdfExport';
+import {downloadBlob,projectExportName} from './pdfExport';
 import {useEffect,useRef,useState} from 'react';
 import {CloudDownload,FolderSync,Link2,RefreshCw} from 'lucide-react';
 import {confirmDialog,notify,requestText,showError} from './dialogs';
@@ -45,7 +46,7 @@ function ConflictForm({decision}:{decision:Decision}){
  </div>;
 }
 
-export default function ProjectSyncControls({projectId,onSynced,onImportBackup,panel}:{panel?:HTMLElement|null;projectId?:string;onSynced:(id:string)=>Promise<void>;onImportBackup?:(file:File)=>void}){
+export default function ProjectSyncControls({shortName,projectId,onSynced,onImportBackup,panel}:{shortName?:string;panel?:HTMLElement|null;projectId?:string;onSynced:(id:string)=>Promise<void>;onImportBackup?:(file:File)=>void}){
  const [ready,setReady]=useState(false);
  const [link,setLink]=useState<SyncLink>();
  const [packetReady,setPacketReady]=useState(false);
@@ -53,6 +54,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
  const [stage,setStage]=useState('');
  const [decision,setDecision]=useState<Decision|null>(null);
  const running=useRef(false);
+ useLoadingIndicator(!!stage&&!decision);
  useEffect(()=>{
   let active=true;
   if(projectId)void Promise.all([syncDatabase.links.get(projectId),syncDatabase.packetHeads.get(projectId)]).then(([value,head])=>{
@@ -88,7 +90,7 @@ export default function ProjectSyncControls({projectId,onSynced,onImportBackup,p
    if(complete&&packetReady&&!await confirmDialog('Neues vollständiges Projektpaket erstellen? Auf den anderen Geräten muss dieses Paket als neuer Ausgangsstand übernommen werden.'))return;
    const result=await exportPacket(projectId,complete);
    if(!result){notify('Seit dem letzten Paket gibt es keine Änderungen.');return}
-   downloadBlob(result.file,result.name);
+   downloadBlob(result.file,projectExportName(result.name,shortName));
    await setExportedPacket(result.commit);
    await savedStatus(projectId,'packet','export');
    setPacketReady(true);

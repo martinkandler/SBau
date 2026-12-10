@@ -1,3 +1,4 @@
+import {projectExportName} from './pdfExport';
 import AreaHeading from './AreaHeading';
 import {downloadCsv} from './csvExport';
 import {useEffect,useMemo,useState} from 'react';
@@ -5,8 +6,8 @@ import {db,type Part,type PartCheck,type Category,type Photo,type ConstructionDo
 import {evidence,detectEvidence,evidenceStatus,saveEvidenceCheck,type EvidenceKey} from './evidence';
 import {showError} from './dialogs';
 
-type Props={projectId:string;parts:Part[];categories:Category[];onOpenPart:(part:Part)=>void};
-export default function DocumentationOverview({projectId,parts,categories,onOpenPart}:Props){
+type Props={shortName?:string;projectId:string;parts:Part[];categories:Category[];onOpenPart:(part:Part)=>void};
+export default function DocumentationOverview({shortName,projectId,parts,categories,onOpenPart}:Props){
  const [checks,setChecks]=useState<PartCheck[]>([]),[photos,setPhotos]=useState<Photo[]>([]),[documents,setDocuments]=useState<ConstructionDocument[]>([]),[changes,setChanges]=useState<AsBuiltChange[]>([]),[mode,setMode]=useState<'automatic'|'manual'>('automatic'),[search,setSearch]=useState(''),[category,setCategory]=useState(''),[status,setStatus]=useState('all'),[missing,setMissing]=useState('');
  useEffect(()=>{let alive=true;Promise.all([db.partChecks.where('projectId').equals(projectId).toArray(),db.photos.where('projectId').equals(projectId).toArray(),db.documents.where('projectId').equals(projectId).toArray(),db.asBuilt.where('projectId').equals(projectId).toArray()]).then(([c,p,d,a])=>{if(alive){setChecks(c);setPhotos(p);setDocuments(d);setChanges(a)}});return()=>{alive=false}},[projectId]);
  const [saving,setSaving]=useState(false);
@@ -27,7 +28,7 @@ export default function DocumentationOverview({projectId,parts,categories,onOpen
  const exportCsv=()=>{const records=[['Bauteil','Nummer','Kategorie','Nachweise bestätigt','Zutreffende Nachweise','Fortschritt (%)',...evidence.map(e=>e[1])],...filtered.map(r=>[
   r.part.name,r.part.number||'',categories.find(c=>c.id===r.part.categoryId)?.name||'',r.count,r.required,r.percent,
   ...evidence.map(([key])=>r.excluded.has(key)?'Nicht zutreffend':r.done.has(key)?'Ja':'Nein')
- ])];downloadCsv(records,'sbau.akte_Dokumentationsstatus.csv')};
+ ])];downloadCsv(records,projectExportName('sbau.akte_Dokumentationsstatus.csv',shortName))};
  const updateApplicability=async(part:Part,key:EvidenceKey,notApplicable:boolean)=>{
   setSaving(true);
   try{

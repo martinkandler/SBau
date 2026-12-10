@@ -14,4 +14,10 @@ if(k==='drawImage'){const [img,...args]=a;const iw=img.naturalWidth||img.videoWi
 return original.apply(t,a)}} ,set(t,k,v){return Reflect.set(t,k,v,t)}}) as CanvasRenderingContext2D}
 const contexts=new WeakMap<HTMLCanvasElement,CanvasRenderingContext2D>();
 export function recordedContext(c:HTMLCanvasElement){let ctx=contexts.get(c);if(!ctx){ctx=vectorContext(c,c.getContext('2d')!);contexts.set(c,ctx)}return ctx}
+export function addJpeg(page:HTMLCanvasElement,data:ArrayBuffer,x:number,y:number,width:number,height:number){
+ jobs.get(page)!.push(async(doc,p)=>{
+  const image=await doc.embedJpg(data);
+  p.drawImage(image,{x:x*S,y:H-(y+height)*S,width:width*S,height:height*S});
+ });
+}
 export async function appendVectorPage(doc:PDFDocument,c:HTMLCanvasElement){const p=doc.addPage([595.28,H]),normal=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);for(const job of jobs.get(c)||[])await job(doc,p,normal,bold);return p}

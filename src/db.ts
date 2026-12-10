@@ -1,6 +1,6 @@
 import type {CoverView} from './projectCover';
 import Dexie,{type Table} from 'dexie';
-export type Project={id:string;name:string;costCenter:string;contract:string;client:string;contractor:string;description:string;location:string;start:string;end:string;contact:string;notes:string;updated:number;deleted?:boolean;coverImage?:Blob;coverView?:CoverView;categoryStandards?:AppCategory[];documentKindsInitialized?:boolean};
+export type Project={id:string;name:string;shortName?:string;costCenter:string;contract:string;client:string;contractor:string;description:string;location:string;start:string;end:string;contact:string;notes:string;updated:number;deleted?:boolean;coverImage?:Blob;coverView?:CoverView;categoryStandards?:AppCategory[];documentKindsInitialized?:boolean};
 export type Category={id:string;projectId:string;name:string;color:string;order:number};
 export type CategorySystem='component'|'plan'|'quality';
 export type AppCategory={id:string;system:CategorySystem;scope:'global'|'project';projectId?:string;name:string;code?:string;parentId?:string;color?:string;sortOrder:number;active:boolean;externalFolderPath?:string};

@@ -13,3 +13,7 @@ export function photoBuildingIds(photo:Photo,parts:Part[]){
 export function assignPhotoScope(photo:Photo,buildingIds:string[],partIds:string[]):Photo{
  return {...photo,buildingIds,partIds,buildingId:buildingIds[0],partId:partIds[0]||''};
 }
+
+export function photoLocation(photo:Photo){
+ return [...new Set([photo.location?.trim(),photo.position?.trim()].filter(Boolean))].join(' · ');
+}
