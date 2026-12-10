@@ -1066,8 +1066,7 @@ select option,select optgroup{
 }
 .parts-list-group .part-list-item{justify-content:flex-start;text-align:left}
 .parts-list-group .part-list-item>span:last-child{min-width:0;text-align:left;overflow-wrap:anywhere}
-.part-building-heading{margin:5px 0 8px;color:var(--muted)}
-.part-building-heading+.detail-actions{margin:0;padding:0}
+.detail-heading .detail-actions{margin-top:8px;padding:0}
 
 .modal.plan-import{width:min(1120px,100%);max-height:calc(100dvh - 32px)}
 .plan-import-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -1131,12 +1130,24 @@ select option,select optgroup{
 .marker-move-help{
  position:absolute;z-index:8;inset-block-start:100%;inset-inline-start:8px;
  width:min(420px,calc(100% - 16px));box-shadow:var(--floating-shadow);
- display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+ display:grid;gap:6px;text-align:left;
  padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-inner);
  font-size:.85rem;
 }
-.marker-move-help span{flex:1 1 200px}
+.marker-move-help-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.marker-move-help-heading button{flex:none}
+.marker-move-help ul{margin:0;padding-inline-start:18px;line-height:1.45}
+.marker-move-help li+li{margin-top:4px}
 .viewer-moving-markers :is(.area-label,.plan-pin,.area-vertex){cursor:grab}
 .viewer-moving-markers :is(.area-label,.plan-pin,.area-vertex):active{cursor:grabbing}
 .accounting-review-description,.accounting-transfers small{display:block;color:var(--muted)}
 .accounting-transfers{margin-block:14px;padding:12px;border:1px solid var(--border);border-radius:8px}
+
+
+.accounting-v038 .accounting-heading p{max-width:none}
+.photo-assignment{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-block:12px}
+.photo-assignment fieldset{margin:0;min-width:0;max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface-inner)}
+.photo-assignment fieldset label{display:flex;flex-direction:row;align-items:center;min-height:32px;gap:8px;margin:0}
+.photo-assignment fieldset input{margin:0}
+.photo-assignment fieldset div+div{margin-top:8px}
+.photo-assignment fieldset p,.photo-scope-hint{margin:6px 0;font-size:.85rem;color:var(--muted)}

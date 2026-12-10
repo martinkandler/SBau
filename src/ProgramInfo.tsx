@@ -5,7 +5,7 @@ const modules=[
  ['Projekt-Dashboard','Bauzeit, Dokumentationsstand und monatliche Abrechnungsbeträge einsehen. Das Projekt-Titelbild lässt sich verschieben und zoomen.'],
  ['Planviewer und Planverwaltung','PDF-Pläne beim Zoomen scharf anzeigen, Pins und Flächen setzen, Revisionen führen und Pläne mehreren Bauwerken und Bauteilen zuordnen.'],
  ['Bauwerke und Bauteilakte','Bauwerke und Bauteile verwalten. Fotos, Qualitätsnachweise, Bestandsänderungen und den Dokumentationsstand je Bauteil einsehen.'],
- ['Fotodokumentation','Fotos nach Bauwerk und Bauteil filtern, mit Anmerkungen versehen und als PDF-Fotobericht mit Deckblatt exportieren.'],
+ ['Fotodokumentation','Fotos mehreren Bauwerken und Bauteilen zuordnen, filtern, mit Anmerkungen versehen und als PDF-Fotobericht mit Deckblatt exportieren.'],
  ['Bestandsplanung','Zeichenelemente zu Bestandsänderungen zusammenfassen, Änderungen einzeln ein- und ausblenden und Bestandspläne exportieren.'],
  ['Qualitätsnachweise','PDFs und Bilder vor dem Import prüfen, klassifizieren und mehreren Bauwerken und Bauteilen zuordnen.'],
  ['Nachweisübersicht','Erkannte und manuell bestätigte Nachweise prüfen. Nachweisarten pro Bauteil als „Nicht zutreffend“ markieren.'],
@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Die Planverwaltung sortiert Pläne alphabetisch. Im Planviewer lassen sich Bauteile zum Markieren nach Bauwerk auswählen.</p>
+   <p>Fotos lassen sich mehreren Bauwerken und Bauteilen zuordnen. Der PDF-Fotobericht zeigt die Zuordnungen in den Bildunterschriften.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

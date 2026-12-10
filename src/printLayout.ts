@@ -22,7 +22,8 @@ function logoImage():Promise<HTMLImageElement>{
  })().catch(error=>{logoPromise=undefined;throw error});
 }
 export function newA4Page(){const canvas=document.createElement('canvas');canvas.width=PAGE_WIDTH;canvas.height=PAGE_HEIGHT;const ctx=recordedContext(canvas);if(!ctx)throw new Error('Canvas nicht verfügbar');ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE_WIDTH,PAGE_HEIGHT);return {canvas,ctx};}
-export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page:number,total:number,date=new Date()){
+type HeaderStyle={hideDate?:boolean;subtitle?:string};
+export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page:number,total:number,date=new Date(),style?:HeaderStyle){
  ctx.save();
  ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE_WIDTH,HEADER_BOTTOM);
  let textLeft=LEFT;
@@ -48,13 +49,39 @@ export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page
  const details=fieldHeaders.get(ctx.canvas);
  if(details){ctx.font='bold 20px Arial';ctx.fillStyle='#173650';details.forEach((line,i)=>ctx.fillText(line,textLeft,105+i*23,available));}
  ctx.font='19px Arial';ctx.fillStyle='#53677c';
- ctx.fillText(`Datum: ${date.toLocaleDateString('de-DE')}`,textLeft,details?105+details.length*23:109,available);
+ if(style?.subtitle)ctx.fillText(style.subtitle,textLeft,109,available);
+ else if(!style?.hideDate)ctx.fillText(`Datum: ${date.toLocaleDateString('de-DE')}`,textLeft,details?105+details.length*23:109,available);
  ctx.textAlign='right';if(total>0&&!details)ctx.fillText(`Seite ${page} von ${total}`,right,details?fieldHeaderRule(details)-10:135);ctx.textAlign='left';
  ctx.fillStyle='#0874b7';ctx.fillRect(LEFT,details?fieldHeaderRule(details):149,PAGE_WIDTH-2*LEFT,4);
  ctx.restore();
 }
-export function printFooter(ctx:CanvasRenderingContext2D){ctx.save();ctx.fillStyle='#d9e1ea';ctx.fillRect(LEFT,1693,PAGE_WIDTH-2*LEFT,2);ctx.fillStyle='#53677c';ctx.font='17px Arial';ctx.fillText('sbau.akte · Sächsische Bau GmbH',LEFT,1723);ctx.restore()}
+export function printFooter(ctx:CanvasRenderingContext2D,page?:number,total?:number){
+ ctx.save();
+ ctx.fillStyle='#d9e1ea';ctx.fillRect(LEFT,1693,PAGE_WIDTH-2*LEFT,2);
+ ctx.fillStyle='#53677c';ctx.font='17px Arial';ctx.textAlign='left';
+ ctx.fillText('sbau.akte · Sächsische Bau GmbH',LEFT,1723);
+ if(page&&total){ctx.textAlign='right';ctx.fillText(`Seite ${page} von ${total}`,PAGE_WIDTH-LEFT,1723)}
+ ctx.restore();
+}
 const originals=new WeakMap<HTMLCanvasElement,{doc:PDFDocument;index:number}>();
 export async function originalPdfPages(blob:Blob){const doc=await PDFDocument.load(await blob.arrayBuffer());return doc.getPageIndices().map(index=>{const c=document.createElement('canvas');originals.set(c,{doc,index});return c})}
-export async function exportA4Canvases(pages:HTMLCanvasElement[],title:string,fileName:string){const doc=await PDFDocument.create();for(let i=0;i<pages.length;i++){const original=originals.get(pages[i]);if(original){const [p]=await doc.copyPages(original.doc,[original.index]);doc.addPage(p);continue}const ctx=recordedContext(pages[i]);await printHeader(ctx,title,i+1,pages.length);printFooter(ctx);await appendVectorPage(doc,pages[i])}downloadBlob(new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'}),fileName)}
+export async function exportA4Canvases(pages:HTMLCanvasElement[],title:string,fileName:string,photoReport?:{projectName:string;hasCover:boolean}){
+ const doc=await PDFDocument.create();
+ for(const [index,canvas] of pages.entries()){
+  const original=originals.get(canvas);
+  if(original){const [page]=await doc.copyPages(original.doc,[original.index]);doc.addPage(page);continue}
+  const ctx=recordedContext(canvas);
+  const number=index+1;
+  if(photoReport){
+   const subtitle=photoReport.projectName&&(!photoReport.hasCover||index>0)?'BV: '+photoReport.projectName:undefined;
+   await printHeader(ctx,title,number,0,undefined,{hideDate:true,subtitle});
+   printFooter(ctx,number,pages.length);
+  }else{
+   await printHeader(ctx,title,number,pages.length);
+   printFooter(ctx);
+  }
+  await appendVectorPage(doc,canvas);
+ }
+ downloadBlob(new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'}),fileName);
+}
 export function drawContained(ctx:CanvasRenderingContext2D,image:CanvasImageSource,width:number,height:number,top=190,bottom=1640){const availableWidth=PAGE_WIDTH-2*LEFT,availableHeight=bottom-top;const scale=Math.min(availableWidth/width,availableHeight/height);const w=width*scale,h=height*scale;ctx.drawImage(image,(PAGE_WIDTH-w)/2,top+(availableHeight-h)/2,w,h)}

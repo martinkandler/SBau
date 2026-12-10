@@ -1,3 +1,4 @@
+import {photoPartIds} from './photoLinks';
 import {AreaIcon} from './AreaHeading';
 import CoverPicture from './CoverPicture';
 import {entryAmount,formatAmount} from './accountingAmounts';
@@ -68,7 +69,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       .forEach(g=>items.push({key:'gap-'+g.key,text:g.label+': bei '+g.missing+' von '+g.required+' '+plural(g.required,'Bauteil','Bauteilen')+' noch offen',area:GAP_AREA[g.key]||'Qualitätsnachweise',tone:'warn'}));
     const looseDocs=documents.filter(d=>!d.partId&&!(d.partIds&&d.partIds.length)).length;
     if(looseDocs)items.push({key:'loose-docs',text:plural(looseDocs,'Dokument ohne Bauteilzuordnung','Dokumente ohne Bauteilzuordnung'),count:looseDocs,area:'Qualitätsnachweise',tone:'warn'});
-    const loosePhotos=photos.filter(p=>!p.partId).length;
+    const loosePhotos=photos.filter(photo=>!photoPartIds(photo).length).length;
     if(loosePhotos)items.push({key:'loose-photos',text:plural(loosePhotos,'Foto ohne Bauteilzuordnung','Fotos ohne Bauteilzuordnung'),count:loosePhotos,area:'Fotodokumentation',tone:'warn'});
     const drafts=(extra?.sheets||[]).filter(s=>s.status==='Entwurf').length;
     if(drafts)items.push({key:'draft-sheets',text:plural(drafts,'Abrechnungszettel im Entwurf','Abrechnungszettel im Entwurf'),count:drafts,area:'Abrechnung',tone:'warn'});

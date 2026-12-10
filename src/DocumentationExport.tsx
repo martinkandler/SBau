@@ -1,3 +1,4 @@
+import {photoBuildingIds,photoPartIds} from './photoLinks';
 import AreaHeading from './AreaHeading';
 import {documentBuildingIds} from './documentLinks';
 import {notify} from './dialogs';
@@ -155,14 +156,9 @@ export default function DocumentationExport({
         ? [parts.find(p => p.id === target)?.buildingId || '']
         : buildings.map(b => b.id);
 
-  const chosenPhotos = photos.filter(
-    p =>
-      selectedParts.some(part => part.id === p.partId) ||
-      (
-        scope !== 'part' &&
-        selectedBuildingIds.includes(p.buildingId || '')
-      )
-  );
+  const chosenPhotos=photos.filter(photo=>scope==='project'||
+    selectedParts.some(part=>photoPartIds(photo).includes(part.id))||
+    (scope==='building'&&photoBuildingIds(photo,parts).some(id=>selectedBuildingIds.includes(id))));
 
   const chosenDocs = documents.filter(
     d =>
@@ -248,7 +244,7 @@ export default function DocumentationExport({
 
         const caption = [
           p.captured,
-          parts.find(part => part.id === p.partId)?.name || '',
+          parts.filter(part=>photoPartIds(p).includes(part.id)).map(part=>part.name).join(', '),
           p.location || '',
           p.description
         ]

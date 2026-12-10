@@ -1,3 +1,4 @@
+import {photoPartIds} from './photoLinks';
 import {uniqueChanges} from './asBuiltGroups';
 import {documentMatchesPart} from './documentLinks';
 import {useEffect,useState} from 'react';
@@ -22,7 +23,7 @@ export default function PartDossier({part,photos,documents,plans,onOpenPhotos,on
  const {count:completed,required,percent:percentage,excluded}=evidenceStatus(new Set(checks.filter(check=>check.done).map(check=>check.key)),checks);
  const [changes,setChanges]=useState<AsBuiltChange[]>([]);
  const [urls,setUrls]=useState<Record<string,string>>({});
- const partPhotos=photos.filter(p=>p.partId===part.id).sort((a,b)=>b.created-a.created);
+ const partPhotos=photos.filter(photo=>photoPartIds(photo).includes(part.id)).sort((a,b)=>b.created-a.created);
  const detected=detectEvidence(part.id,photos,documents,changes);
  const automatic=evidenceStatus(detected,checks).done;
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id,part.buildingId)).sort((a,b)=>b.created-a.created);
