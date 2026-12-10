@@ -1,3 +1,4 @@
+import {liveQuery} from 'dexie';
 import {useLoadingIndicator} from './LoadingIndicator';
 import DocumentMedia from './DocumentMedia';
 import AreaHeading from './AreaHeading';
@@ -49,7 +50,10 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
    <FolderTree size={16}/> Bauwerke / Bauteile auswählen
   </button><small>{scopeNames(value)}</small></div>;
  const reload=async()=>{setItems(await db.documents.where('projectId').equals(projectId).toArray())};
- useEffect(()=>{void loadDocumentKinds(projectId).then(list=>setKinds(list.filter(k=>!k.archived).map(k=>k.name).sort((a,b)=>a.localeCompare(b,'de'))));reload();setPartFilter(initialPartId);setMarked([])},[projectId]);
+ useEffect(()=>{void loadDocumentKinds(projectId).then(list=>setKinds(list.filter(k=>!k.archived).map(k=>k.name).sort((a,b)=>a.localeCompare(b,'de'))));setPartFilter(initialPartId);setMarked([]);
+  const subscription=liveQuery(()=>db.documents.where('projectId').equals(projectId).toArray()).subscribe({next:setItems,error:error=>showError(String(error))});
+  return()=>subscription.unsubscribe();
+ },[projectId]);
  useEffect(()=>{if(!media){setUrl('');return}const u=URL.createObjectURL(media);setUrl(u);return()=>URL.revokeObjectURL(u)},[media]);
  const filtered=useMemo(()=>items.filter(d=>(!partFilter||documentMatchesPart(d,partFilter,parts.find(p=>p.id===partFilter)?.buildingId))&&(!kindFilter||d.kind===kindFilter)&&(!onlyUnassigned||(!documentPartIds(d).length&&!documentBuildingIds(d).length))&&(d.name+' '+d.description+' '+d.kind).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'de'):sort==='kind'?a.kind.localeCompare(b.kind,'de')||a.name.localeCompare(b.name,'de'):sort==='oldest'?a.created-b.created:b.created-a.created),[items,parts,partFilter,kindFilter,search,onlyUnassigned,sort]);
  function suggestKind(name:string){const n=name.toLocaleLowerCase('de');

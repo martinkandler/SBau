@@ -4,7 +4,7 @@ import {imageFromBlob,projectExportName} from './pdfExport';
 import {newA4Page,exportA4Canvases,PAGE_WIDTH} from './printLayout';
 import {addJpeg} from './vectorPdf';
 
-function wrapLines(ctx:CanvasRenderingContext2D,text:string,maxWidth:number){
+export function wrapLines(ctx:CanvasRenderingContext2D,text:string,maxWidth:number){
  const lines:string[]=[];
  let line='';
  for(const word of text.trim().split(/\s+/)){
@@ -30,44 +30,48 @@ function caption(photo:Photo,parts:Part[],buildings:Building[]){
   photoLocation(photo),photo.description?.trim()].filter(Boolean).join(' · ');
 }
 
-export async function createPhotoPdf(photos:Photo[],parts:Part[],buildings:Building[]=[],cover?:{title:string;projectName:string;scope:string[];remarks?:string;shortName?:string}){
+export type PhotoCover={title:string;projectName:string;scope:string[];remarks?:string;shortName?:string};
+
+export async function photoReportPages(photos:Photo[],parts:Part[],buildings:Building[]=[],cover?:PhotoCover){
  if(!photos.length)throw Error('Keine Fotos ausgewählt');
  const pages:HTMLCanvasElement[]=[];
  const title=cover?.title||'Fotodokumentation';
  if(cover){
   const {canvas,ctx}=newA4Page();
-  ctx.textAlign='center';
-  const blocks=[
-   {text:title,size:48,gap:0,color:'#172c40'},
-   {text:cover.projectName,size:28,gap:35,color:'#53677c'},
-   ...cover.scope.map((text,index)=>({text,size:23,gap:index?8:32,color:'#53677c'})),
-  ];
-  if(cover.remarks?.trim()){
-   blocks.push({text:'Bemerkungen',size:24,gap:24,color:'#53677c'});
-   blocks.push({text:cover.remarks.trim(),size:23,gap:8,color:'#53677c'});
-  }
-  const coverLayout=(scale:number)=>blocks.map(block=>{
-   const size=block.size*scale;
-   ctx.font=`${size}px Arial`;
-   return {...block,size,gap:block.gap*scale,lines:block.text.split(/\n/).flatMap(paragraph=>wrapLines(ctx,paragraph,1040))};
+  ctx.textAlign='center';ctx.fillStyle='#172c40';ctx.font='48px Arial';
+  const titleLines=wrapLines(ctx,title,1050);
+  titleLines.forEach((line,index)=>ctx.fillText(line,PAGE_WIDTH/2,360+index*58,1050));
+  ctx.fillStyle='#53677c';ctx.font='28px Arial';
+  wrapLines(ctx,cover.projectName,1050).forEach((line,index)=>ctx.fillText(line,PAGE_WIDTH/2,420+titleLines.length*58+index*35,1050));
+
+  const fields=cover.scope.map(text=>{
+   const separator=text.indexOf(': ');
+   return separator<0?['',text]:[text.slice(0,separator),text.slice(separator+2)];
   });
-  const start=297;
-  let scale=1,layout=coverLayout(scale);
-  while(layout.reduce((height,block)=>height+block.gap+block.lines.length*block.size*1.25,0)>1380-start){
-   scale*=.85;layout=coverLayout(scale);
+  if(cover.remarks?.trim())fields.push(['Bemerkungen',cover.remarks.trim()]);
+  const width=850,left=(PAGE_WIDTH-width)/2,labelWidth=205;
+  ctx.textAlign='left';
+  let size=23;
+  const rows=()=>{
+   ctx.font=`${size}px Arial`;
+   return fields.map(([label,value])=>({label,lines:value.split(/\n/).flatMap(line=>wrapLines(ctx,line,width-labelWidth-20))}));
+  };
+  let layout=rows();
+  while(layout.reduce((height,row)=>height+Math.max(1,row.lines.length)*size*1.35+10,0)>475&&size>8){
+   size*=.88;layout=rows();
   }
-  let y=start;
-  for(const block of layout){
-   y+=block.gap;
-   ctx.font=`${block.size}px Arial`;ctx.fillStyle=block.color;
-   for(const line of block.lines){
-    ctx.fillText(line,PAGE_WIDTH/2,y+block.size,1040);
-    y+=block.size*1.25;
-   }
+  let y=1120;
+  for(const row of layout){
+   const height=Math.max(1,row.lines.length)*size*1.35+10;
+   ctx.fillStyle='#ecf2f7';ctx.fillRect(left,y,width,1);
+   ctx.font=`bold ${size}px Arial`;ctx.fillStyle='#172c40';ctx.fillText(row.label,left+8,y+size+4,labelWidth-16);
+   ctx.font=`${size}px Arial`;ctx.fillStyle='#53677c';
+   row.lines.forEach((line,index)=>ctx.fillText(line,left+labelWidth,y+size+4+index*size*1.35,width-labelWidth-20));
+   y+=height;
   }
   pages.push(canvas);
  }
- const top=182,left=64,width=1112,bottom=1660,between=26,captionGap=12;
+ const top=196,left=64,width=1112,bottom=1660,between=26,captionGap=12;
  for(let index=0;index<photos.length;index+=2){
   const pair=photos.slice(index,index+2);
   const {canvas,ctx}=newA4Page();
@@ -114,6 +118,12 @@ export async function createPhotoPdf(photos:Photo[],parts:Part[],buildings:Build
   }
   pages.push(canvas);
  }
- await exportA4Canvases(pages,'Fotodokumentation',projectExportName('sbau.akte_Fotodokumentation.pdf',cover?.shortName),{projectName:cover?.projectName||'',hasCover:!!cover});
+ return pages;
+}
+
+export async function createPhotoPdf(photos:Photo[],parts:Part[],buildings:Building[]=[],cover?:PhotoCover){
+ const pages=await photoReportPages(photos,parts,buildings,cover);
+ const subtitle=cover?.projectName?'BV: '+cover.projectName:undefined;
+ await exportA4Canvases(pages,'Fotodokumentation',projectExportName('sbau.akte_Fotodokumentation.pdf',cover?.shortName),{header:()=>({subtitle})});
  return photos.length;
 }

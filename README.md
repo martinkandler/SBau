@@ -1,4 +1,12 @@
-# 0.41.16 – Fotobericht, Projektexporte und Planmarkierungen
+# 0.41.17 – Gesamtdokumentation und Bedienung
+
+- Die Gesamtdokumentation bietet drei Detailstufen für das Inhaltsverzeichnis und separate Optionen für Kapitel-, Bauwerks- und Bauteildeckblätter. Qualitätsnachweise sind nach Bauwerk, Bauteil und QS-Ablagekategorie geordnet.
+- Bauwerks- und Bauteildeckblätter können einen wählbaren Planausschnitt mit Markierung enthalten. In der Vorschau lässt sich der Ausschnitt verschieben und zoomen.
+- Das Titelblatt der Fotodokumentation verwendet dieselbe Kopfzeile wie die Folgeseiten. Filter und Bemerkungen stehen in einem Block im unteren Seitendrittel.
+- Bauwerke und Bauteile lassen sich in den Fotodetails anlegen und dem Foto zuordnen. Dokumente öffnen sich direkt aus der digitalen Bauteilakte.
+- Der Abgleich behält die aktuelle Projektansicht bei, der Planviewer sortiert Pläne innerhalb der Ebenen alphabetisch und der Ladehinweis erscheint mittig.
+
+## 0.41.16 – Fotobericht, Projektexporte und Planmarkierungen
 
 - Fotoberichte nutzen den verfügbaren Platz für zwei Bilder pro Seite. Die Bildunterschrift enthält die vorhandenen Angaben einschließlich Beschreibung und Ort/Lage und bricht bei Bedarf um.
 - Das Deckblatt zeigt das Logo unten. Beim Export lassen sich aktive Filter für Bauwerk, Bauteil, Kategorie und Zeitraum sowie Bemerkungen ergänzen. Das Exportmenü zeigt die Anzahl der Fotos und Seiten.
@@ -370,7 +378,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.16 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.17 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

@@ -1,3 +1,5 @@
+import BuildingEditor from './BuildingEditor';
+import {createPortal} from 'react-dom';
 import {useLoadingIndicator,withLoading} from './LoadingIndicator';
 import {assignPhotoScope,photoBuildingIds,photoPartIds,photoLocation} from './photoLinks';
 import AreaHeading from './AreaHeading';
@@ -6,10 +8,10 @@ import {confirmDialog,notify,requestText} from './dialogs';
 import {EditorTools,ExportMenu} from './EditorTools';
 import React,{useEffect,useRef,useState} from 'react';
 import {Camera,ImagePlus,Pencil,Trash2,X,Save,Undo2,Redo2,Download} from 'lucide-react';
-import {db,uid,type Photo,type Part,type Category,type Building} from './db';
+import {db,uid,DEFAULT_BUILDING_COLOR,type Photo,type Part,type Category,type Building} from './db';
 import {downloadBlob,imageFromBlob,projectExportName} from './pdfExport';
 import {createPhotoPdf,photoDateDE} from './photoPdf';
-type Props={shortName?:string;initialPhoto?:Photo;projectName?:string;projectId:string;parts:Part[];categories:Category[];photos:Photo[];buildings?:Building[];onRefresh:()=>Promise<void>;initialPartId:string};
+type Props={onStructureChanged:()=>Promise<void>;shortName?:string;initialPhoto?:Photo;projectName?:string;projectId:string;parts:Part[];categories:Category[];photos:Photo[];buildings?:Building[];onRefresh:()=>Promise<void>;initialPartId:string};
 function PhotoEditor({photo,onClose,onSaved,shortName}:{shortName?:string;photo:Photo;onClose:()=>void;onSaved:(annotation:Blob)=>Promise<void>}){
  const [saving,setSaving]=useState(false);
  const [fill,setFill]=useState(false),[opacity,setOpacity]=useState(.3);const canvas=useRef<HTMLCanvasElement>(null),[url,setUrl]=useState(''),[drawing,setDrawing]=useState(false),[strokes,setStrokes]=useState<{x:number;y:number}[][]>([]),[color,setColor]=useState('#1768ae'),[strokeWidth,setStrokeWidth]=useState(4),[editTool,setEditTool]=useState<'pen'|'line'|'rectangle'|'circle'|'arrow'|'text'>('pen');const anchor=useRef<{x:number;y:number}|null>(null);const undoStack=useRef<ImageData[]>([]),redoStack=useRef<ImageData[]>([]);const [,forceHistory]=useState(0);const remember=()=>{const c=canvas.current,ctx=c?.getContext('2d');if(!c||!ctx||!c.width||!c.height)return;undoStack.current.push(ctx.getImageData(0,0,c.width,c.height));if(undoStack.current.length>30)undoStack.current.shift();redoStack.current=[];forceHistory(x=>x+1)};
@@ -53,7 +55,7 @@ function PhotoEditor({photo,onClose,onSaved,shortName}:{shortName?:string;photo:
  const redo=()=>restore(redoStack,undoStack);
  return <GuardedDialog dirty={undoStack.current.length>0} onDiscard={onClose} disabled={saving} className="photo-editor" backdrop={false}>{requestClose=><><div className="photo-editor-bar"><strong>Anmerkungen zum Foto</strong><div><EditorTools tools={['pen','line','rectangle','circle','arrow','text']} value={editTool} onChange={setEditTool}/><label><input type="checkbox" checked={fill} onChange={e=>setFill(e.target.checked)}/> Fläche füllen</label><label>Deckkraft<input type="range" min="0.1" max="1" step="0.1" value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label><label className="drawing-setting">Farbe <input aria-label="Stiftfarbe" type="color" value={color} onChange={e=>setColor(e.target.value)}/></label><label className="drawing-setting">Strichstärke <input aria-label="Strichstärke Fotoeditor" type="range" min="1" max="16" value={strokeWidth} onChange={e=>setStrokeWidth(Number(e.target.value))}/><output>{strokeWidth} px</output></label><button type="button" onClick={undo} disabled={!undoStack.current.length} title="Rückgängig" aria-label="Rückgängig"><Undo2 size={19}/></button><button type="button" onClick={redo} disabled={!redoStack.current.length} title="Wiederholen" aria-label="Wiederholen"><Redo2 size={19}/></button><ExportMenu items={[{label:'Foto mit Anmerkungen als PNG herunterladen',action:()=>void exportPhoto()}]}/><button className="primary" disabled={saving} onClick={save}><Save size={17}/> Speichern</button><button type="button" aria-label="Schließen" onClick={requestClose}><X size={20}/></button></div></div><div className="photo-editor-stage"><div className="photo-editor-image"><img src={url||undefined} alt={photo.name}/><canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={()=>{setDrawing(false);anchor.current=null}}/></div></div><button type="button" className="photo-editor-note" onClick={()=>notify('Zeichnen mit Finger, Maus oder Apple Pencil. Anmerkungen werden getrennt vom Original gespeichert.')}>Hilfe zum Fotoeditor</button></>}</GuardedDialog>
 }
-export default function PhotoWorkspace({projectId,projectName,parts,categories,photos,buildings=[],onRefresh,initialPartId,initialPhoto,shortName}:Props){
+export default function PhotoWorkspace({projectId,projectName,parts,categories,photos,buildings=[],onRefresh,initialPartId,initialPhoto,shortName,onStructureChanged}:Props){
  const [filter,setFilter]=useState(initialPartId),[selected,setSelected]=useState<Photo|null>(initialPhoto??null),[editing,setEditing]=useState(false),[search,setSearch]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState(''),[sort,setSort]=useState('newest'),[annotatedOnly,setAnnotatedOnly]=useState(false),[checked,setChecked]=useState<string[]>([]),[busy,setBusy]=useState(false);
  useEffect(()=>{if(initialPartId)setFilter(initialPartId)},[initialPartId]);
  const [buildingFilter,setBuildingFilter]=useState('');
@@ -70,6 +72,23 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
  const legacyParts=sortedParts.filter(part=>selectedParts.includes(part.id)&&!buildings.some(building=>building.id===part.buildingId));
  const hasScope=(photo:Photo)=>buildings.some(building=>photoBuildingIds(photo,parts).includes(building.id))||parts.some(part=>photoPartIds(photo).includes(part.id));
  const toggle=(ids:string[],id:string)=>ids.includes(id)?ids.filter(item=>item!==id):[...ids,id];
+ const [newBuilding,setNewBuilding]=useState<Building|null>(null);
+ const [newPart,setNewPart]=useState<Part|null>(null);
+ const [savingPart,setSavingPart]=useState(false);
+ const saveNewPart=async()=>{
+  if(!newPart||savingPart)return;
+  const building=buildings.find(item=>item.id===newPart.buildingId);
+  const name=newPart.name.trim(),shortName=newPart.shortName?.trim();
+  if(!building||!name||!shortName)return;
+  setSavingPart(true);
+  try{
+   await db.parts.add({...newPart,name,shortName,building:building.name,updated:Date.now()});
+   await onStructureChanged();
+   setSelected(photo=>photo?assignPhotoScope(photo,[...photoBuildingIds(photo,parts),building.id],[...photoPartIds(photo),newPart.id]):photo);
+   setNewPart(null);
+  }catch(error){notify(String(error),'error')}
+  finally{setSavingPart(false)}
+ };
  const [pending,setPending]=useState<Photo[]>([]),[isNew,setIsNew]=useState(false);
  const advance=()=>{setSelected(pending[0]||null);setIsNew(pending.length>0);setPending(pending.slice(1));};
  const closeDetails=()=>{if(isNew)advance();else setSelected(null)};
@@ -125,7 +144,10 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
   {item.label}: {item.value}</label>)}</fieldset>}
  <label>Bemerkungen<textarea value={reportDraft.remarks} onChange={event=>setReportDraft({...reportDraft,remarks:event.target.value})}/></label>
  <div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary">PDF herunterladen</button></div>
- </form>}</GuardedDialog>}{selected&&<GuardedDialog key={selected.id} value={selected ? {...selected,annotation:undefined}:null} onDiscard={closeDetails}>{requestClose=><div className="modal photo-detail-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><h2>Fotodetails</h2>{isNew&&uploadTotal>1&&<p role="status">Foto {uploadTotal-pending.length} von {uploadTotal}</p>}</div><button className="modal-close-x" aria-label="Schließen" onClick={requestClose}><X size={24}/></button></div><PhotoPreview photo={selected}/><label>Dateiname<input value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/></label><label>Aufnahmedatum<input type="date" value={selected.captured} onChange={e=>setSelected({...selected,captured:e.target.value})}/></label><div className="photo-assignment">
+ </form>}</GuardedDialog>}{selected&&<GuardedDialog key={selected.id} value={selected ? {...selected,annotation:undefined}:null} onDiscard={closeDetails}>{requestClose=><div className="modal photo-detail-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><h2>Fotodetails</h2>{isNew&&uploadTotal>1&&<p role="status">Foto {uploadTotal-pending.length} von {uploadTotal}</p>}</div><button className="modal-close-x" aria-label="Schließen" onClick={requestClose}><X size={24}/></button></div><PhotoPreview photo={selected}/><label>Dateiname<input value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/></label><label>Aufnahmedatum<input type="date" value={selected.captured} onChange={e=>setSelected({...selected,captured:e.target.value})}/></label><div className="photo-create-scope">
+ <button type="button" onClick={()=>setNewBuilding({id:uid(),projectId,name:'',shortName:'',description:'',created:Date.now(),color:DEFAULT_BUILDING_COLOR})}>Neues Bauwerk</button>
+ <button type="button" disabled={!buildings.length} onClick={()=>setNewPart({id:uid(),projectId,planId:'',name:'',shortName:'',buildingId:selectedBuildings[0]||sortedBuildings[0]?.id,categoryId:categories[0]?.id||'',description:'',x:-1,y:-1})}>Neues Bauteil</button>
+ </div><div className="photo-assignment">
   <fieldset><legend>Bauwerke</legend>
    {sortedBuildings.map(building=><label key={building.id}>
     <input type="checkbox" checked={selectedBuildings.includes(building.id)} onChange={()=>{
@@ -154,7 +176,20 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
  {!hasScope(selected)&&<p className="photo-scope-hint">Ohne Zuordnung ist ein Eintrag unter „Ort/Lage“ oder eine Beschreibung erforderlich.</p>}
  <label>Ort/Lage<input value={selected.position?photoLocation(selected):selected.location||''}
   onChange={event=>setSelected({...selected,location:event.target.value,position:undefined})}/></label>
- <label>Beschreibung<textarea value={selected.description} onChange={e=>setSelected({...selected,description:e.target.value})}/></label><div className="modal-actions">{!isNew&&<><button className="danger" onClick={()=>remove(selected)}><Trash2 size={16}/> Löschen</button><button onClick={()=>download(selected)}><Download size={16}/> Original</button><button onClick={()=>setEditing(true)}><Pencil size={16}/> Anmerkungen</button></>}<button className="primary" onClick={()=>update(selected)}>Speichern</button></div></div>}</GuardedDialog>}{selected&&editing&&<PhotoEditor shortName={shortName} photo={selected} onClose={()=>setEditing(false)} onSaved={async annotation=>{setSelected(current=>current?{...current,annotation}:current);await onRefresh()}}/>}</section>
+ <label>Beschreibung<textarea value={selected.description} onChange={e=>setSelected({...selected,description:e.target.value})}/></label><div className="modal-actions">{!isNew&&<><button className="danger" onClick={()=>remove(selected)}><Trash2 size={16}/> Löschen</button><button onClick={()=>download(selected)}><Download size={16}/> Original</button><button onClick={()=>setEditing(true)}><Pencil size={16}/> Anmerkungen</button></>}<button className="primary" onClick={()=>update(selected)}>Speichern</button></div></div>}</GuardedDialog>}{selected&&editing&&<PhotoEditor shortName={shortName} photo={selected} onClose={()=>setEditing(false)} onSaved={async annotation=>{setSelected(current=>current?{...current,annotation}:current);await onRefresh()}}/>}{newBuilding&&<BuildingEditor building={newBuilding} creating onClose={()=>setNewBuilding(null)} onSaved={async building=>{
+ await onStructureChanged();
+ setSelected(photo=>photo?assignPhotoScope(photo,[...photoBuildingIds(photo,parts),building.id],photoPartIds(photo)):photo);
+ }}/>}
+ {newPart&&createPortal(<GuardedDialog value={newPart} onDiscard={()=>setNewPart(null)} disabled={savingPart}>{close=><form className="modal small" role="dialog" aria-modal="true" aria-label="Neues Bauteil" onSubmit={event=>{event.preventDefault();void saveNewPart()}}>
+ <h2>Neues Bauteil</h2>
+ <label>Bezeichnung<input autoFocus required value={newPart.name} onChange={event=>setNewPart({...newPart,name:event.target.value})}/></label>
+ <label>Kurzbezeichnung (1–5 Zeichen)<input required maxLength={5} value={newPart.shortName} onChange={event=>setNewPart({...newPart,shortName:event.target.value})}/></label>
+ <label>Bauwerk<select required value={newPart.buildingId} onChange={event=>setNewPart({...newPart,buildingId:event.target.value})}>{sortedBuildings.map(building=><option key={building.id} value={building.id}>{building.name}</option>)}</select></label>
+ <label>Kategorie<select value={newPart.categoryId} onChange={event=>setNewPart({...newPart,categoryId:event.target.value})}><option value="">Ohne Kategorie</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+ <label>Beschreibung<textarea value={newPart.description} onChange={event=>setNewPart({...newPart,description:event.target.value})}/></label>
+ <div className="modal-actions"><button type="button" onClick={close} disabled={savingPart}>Abbrechen</button><button className="primary" disabled={savingPart}>Speichern</button></div>
+ </form>}</GuardedDialog>,document.body)}
+ </section>
 }
 function PhotoTile({photo,onClick}:{photo:Photo;onClick:()=>void}){const[url,setUrl]=useState('');useEffect(()=>{const u=URL.createObjectURL(photo.original);setUrl(u);return()=>URL.revokeObjectURL(u)},[photo.original]);return <button className="photo-tile" onClick={onClick}><img src={url||undefined} alt={photo.name} loading="lazy"/><span>{photo.name}</span>{photo.annotation&&<small>Mit Anmerkungen</small>}</button>}
 function PhotoPreview({photo}:{photo:Photo}){const[url,setUrl]=useState(''),[overlay,setOverlay]=useState('');useEffect(()=>{const u=URL.createObjectURL(photo.original);setUrl(u);const o=photo.annotation?URL.createObjectURL(photo.annotation):'';setOverlay(o);return()=>{URL.revokeObjectURL(u);if(o)URL.revokeObjectURL(o)}},[photo]);return <div className="photo-preview"><img src={url||undefined} alt={photo.name}/>{overlay&&<img className="photo-overlay" src={overlay} alt="Fotoanmerkungen"/>}</div>}

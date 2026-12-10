@@ -9,7 +9,7 @@ const modules=[
  ['Bestandsplanung','Zeichenelemente zu Bestandsänderungen zusammenfassen, Änderungen einzeln ein- und ausblenden und Bestandspläne exportieren.'],
  ['Qualitätsnachweise','PDFs und Bilder vor dem Import prüfen, klassifizieren und mehreren Bauwerken und Bauteilen zuordnen.'],
  ['Nachweisübersicht','Erkannte und manuell bestätigte Nachweise prüfen. Nachweisarten pro Bauteil als „Nicht zutreffend“ markieren.'],
- ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht mit Deckblatt und Inhaltsverzeichnis exportieren.'],
+ ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht exportieren. Inhaltsverzeichnis, Deckblätter und Planausschnitte lassen sich einstellen.'],
  ['Leistungsverzeichnis','Hauptvertrag und Nachträge aus GAEB/RIBX81, Excel oder CSV importieren. Titelsummen einsehen und Leistungen direkt aus einer Position erfassen.'],
  ['Abrechnungsvorbereitung für iTWO','Leistungen und Feldaufmaße mit Anlagen erfassen, Nettobeträge prüfen und Abrechnungszettel als PDF oder ZIP exportieren.'],
  ['Projektsicherung und Abgleich','Vollständige Sicherungen exportieren und importieren. Geänderte Datensätze und neue Dateien über einen verbundenen Ordner oder manuell über Änderungsdateien zwischen Geräten abgleichen.'],
@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Fotos lassen sich mehreren Bauwerken und Bauteilen zuordnen. Der PDF-Fotobericht zeigt die Zuordnungen in den Bildunterschriften.</p>
+   <p>In der Gesamtdokumentation lassen sich Inhaltsverzeichnis und Deckblätter einstellen. Bauwerks- und Bauteildeckblätter können einen Planausschnitt mit Markierung zeigen.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

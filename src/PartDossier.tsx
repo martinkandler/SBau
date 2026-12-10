@@ -1,3 +1,6 @@
+import DocumentMedia from './DocumentMedia';
+import GuardedDialog from './GuardedDialog';
+import {createPortal} from 'react-dom';
 import {projectExportName} from './pdfExport';
 import {photoPartIds} from './photoLinks';
 import {uniqueChanges} from './asBuiltGroups';
@@ -11,6 +14,7 @@ type Props={shortName?:string;onRecordWork:()=>void;part:Part;photos:Photo[];doc
 export default function PartDossier({shortName,part,photos,documents,plans,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
  const [tab,setTab]=useState<'status'|'photos'|'documents'|'changes'>('status');
  const [checks,setChecks]=useState<PartCheck[]>([]);
+ const [previewId,setPreviewId]=useState('');
  const [saving,setSaving]=useState(false);
  useEffect(()=>{let active=true;db.partChecks.where('partId').equals(part.id).toArray().then(rows=>{if(active)setChecks(rows)});return()=>{active=false}},[part.id]);
  const toggle=async(key:EvidenceKey,patch:Pick<Partial<PartCheck>,'done'|'notApplicable'>)=>{
@@ -28,6 +32,8 @@ export default function PartDossier({shortName,part,photos,documents,plans,onOpe
  const detected=detectEvidence(part.id,photos,documents,changes);
  const automatic=evidenceStatus(detected,checks).done;
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id,part.buildingId)).sort((a,b)=>b.created-a.created);
+ const preview=partDocs.find(document=>document.id===previewId);
+ useEffect(()=>setPreviewId(''),[part.id]);
  useEffect(()=>{let alive=true;db.asBuilt.where('partId').equals(part.id).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
  useEffect(()=>{const next:Record<string,string>={};for(const p of partPhotos)next[p.id]=URL.createObjectURL(p.annotation||p.original);for(const d of partDocs)next[d.id]=URL.createObjectURL(d.original);setUrls(next);return()=>Object.values(next).forEach(URL.revokeObjectURL)},[photos,documents,part.id]);
  return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><div className="dossier-actions"><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button><button type="button" className="primary" onClick={onRecordWork}>Leistung erfassen</button></div></div>
@@ -41,7 +47,8 @@ export default function PartDossier({shortName,part,photos,documents,plans,onOpe
   <label className="evidence-secondary"><input type="checkbox" aria-label={label+' – Nicht zutreffend'} checked={excluded.has(key)} disabled={saving} onChange={e=>void toggle(key,{notApplicable:e.target.checked})}/> Nicht zutreffend</label>
  </div>)}</div></div>}
  {tab==='photos'&&<div className="dossier-content">{partPhotos.length?<div className="dossier-photo-grid">{partPhotos.map(p=><a key={p.id} href={urls[p.id]} target="_blank" rel="noreferrer" title={p.name}><img src={urls[p.id]} alt={p.name||'Bauteilfoto'} loading="lazy"/><span>{p.name||'Foto'}{p.captured?' · '+p.captured:''}</span></a>)}</div>:<p className="dossier-empty">Noch keine Fotos zugeordnet.</p>}<button type="button" onClick={onOpenPhotos}>Fotodokumentation öffnen</button></div>}
- {tab==='documents'&&<div className="dossier-content">{partDocs.length?<div className="dossier-file-list">{partDocs.map(d=><a key={d.id} href={urls[d.id]} download={projectExportName(d.name||'Dokument',shortName)}><span><strong>{d.name}</strong><small>{d.kind||'Dokument'} · {new Date(d.created).toLocaleDateString('de-DE')}</small></span><span>Herunterladen ↓</span></a>)}</div>:<p className="dossier-empty">Noch keine Dokumente zugeordnet.</p>}<button type="button" onClick={onOpenDocuments}>Dokumentenverwaltung öffnen</button></div>}
+ {tab==='documents'&&<div className="dossier-content">{partDocs.length?<div className="dossier-file-list">{partDocs.map(d=><div className="dossier-document-row" key={d.id}><button type="button" onClick={()=>setPreviewId(d.id)}><strong>{d.name}</strong><small>{d.kind||'Dokument'} · {new Date(d.created).toLocaleDateString('de-DE')}</small></button><a href={urls[d.id]} download={projectExportName(d.name||'Dokument',shortName)}>Herunterladen ↓</a></div>)}</div>:<p className="dossier-empty">Noch keine Dokumente zugeordnet.</p>}<button type="button" onClick={onOpenDocuments}>Dokumentenverwaltung öffnen</button></div>}
  {tab==='changes'&&<div className="dossier-content">{changes.length?<div className="dossier-file-list">{changes.map(c=><div className="dossier-change" key={c.id}><strong>{c.number?c.number+' · ':''}{c.name||'Bestandsänderung'}</strong><small>{c.status||'Ohne Status'} · {c.date||new Date(c.created).toLocaleDateString('de-DE')} · {plans.find(p=>p.id===c.planId)?.name||'Plan nicht vorhanden'}</small><p>{c.description}</p></div>)}</div>:<p className="dossier-empty">Noch keine Bestandsänderungen mit diesem Bauteil verknüpft.</p>}</div>}
+ {preview&&createPortal(<GuardedDialog onDiscard={()=>setPreviewId('')}>{close=><div className="doc-dialog" role="dialog" aria-modal="true" aria-label="Dokumentvorschau"><div className="doc-dialog-head"><strong>{preview.name}</strong><button type="button" autoFocus onClick={close}>Schließen</button></div><DocumentMedia url={urls[preview.id]} name={preview.name} mime={preview.mime}/><div className="doc-foot"><a href={urls[preview.id]} target="_blank" rel="noreferrer">Separat öffnen</a></div></div>}</GuardedDialog>,document.body)}
  </section>
 }

@@ -1,6 +1,6 @@
 /** Shared A4 PDF layout. The official company logo is public/sbau-logo.svg. */
 import {downloadBlob} from './pdfExport';
-import {PDFDocument} from 'pdf-lib';
+import {degrees,PDFDocument} from 'pdf-lib';
 import {recordedContext,appendVectorPage} from './vectorPdf';
 export const PAGE_WIDTH=1240;
 export const PAGE_HEIGHT=1754;
@@ -22,7 +22,8 @@ function logoImage():Promise<HTMLImageElement>{
  })().catch(error=>{logoPromise=undefined;throw error});
 }
 export function newA4Page(){const canvas=document.createElement('canvas');canvas.width=PAGE_WIDTH;canvas.height=PAGE_HEIGHT;const ctx=recordedContext(canvas);if(!ctx)throw new Error('Canvas nicht verfügbar');ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE_WIDTH,PAGE_HEIGHT);return {canvas,ctx};}
-type HeaderStyle={hideDate?:boolean;subtitle?:string};
+type HeaderStyle={hideDate?:boolean;subtitle?:string;lines?:string[]};
+export type PageHeader={title?:string;subtitle?:string;lines?:string[]};
 export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page:number,total:number,date=new Date(),style?:HeaderStyle){
  ctx.save();
  ctx.fillStyle='#fff';ctx.fillRect(0,0,PAGE_WIDTH,HEADER_BOTTOM);
@@ -47,12 +48,14 @@ export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page
  if(shown!==name)shown=shown.replace(/\s+$/,'')+'…';
  ctx.fillText(shown,textLeft,72,available);
  const details=fieldHeaders.get(ctx.canvas);
+ const lines=style?.lines||[];
  if(details){ctx.font='bold 20px Arial';ctx.fillStyle='#173650';details.forEach((line,i)=>ctx.fillText(line,textLeft,105+i*23,available));}
  ctx.font='19px Arial';ctx.fillStyle='#53677c';
  if(style?.subtitle)ctx.fillText(style.subtitle,textLeft,109,available);
  else if(!style?.hideDate)ctx.fillText(`Datum: ${date.toLocaleDateString('de-DE')}`,textLeft,details?105+details.length*23:109,available);
+ lines.forEach((line,index)=>ctx.fillText(line,textLeft,131+index*22,available));
  ctx.textAlign='right';if(total>0&&!details)ctx.fillText(`Seite ${page} von ${total}`,right,details?fieldHeaderRule(details)-10:135);ctx.textAlign='left';
- ctx.fillStyle='#0874b7';ctx.fillRect(LEFT,details?fieldHeaderRule(details):149,PAGE_WIDTH-2*LEFT,4);
+ ctx.fillStyle='#0874b7';ctx.fillRect(LEFT,details?fieldHeaderRule(details):Math.max(149,124+22*lines.length),PAGE_WIDTH-2*LEFT,4);
  ctx.restore();
 }
 export function printFooter(ctx:CanvasRenderingContext2D,page?:number,total?:number){
@@ -65,34 +68,39 @@ export function printFooter(ctx:CanvasRenderingContext2D,page?:number,total?:num
 }
 const originals=new WeakMap<HTMLCanvasElement,{doc:PDFDocument;index:number}>();
 export async function originalPdfPages(blob:Blob){const doc=await PDFDocument.load(await blob.arrayBuffer());return doc.getPageIndices().map(index=>{const c=document.createElement('canvas');originals.set(c,{doc,index});return c})}
-async function printCoverLogo(ctx:CanvasRenderingContext2D){
- try{
-  const logo=await logoImage();
-  const scale=Math.min(495/logo.naturalWidth,115/logo.naturalHeight);
-  const width=logo.naturalWidth*scale,height=logo.naturalHeight*scale;
-  ctx.drawImage(logo,(PAGE_WIDTH-width)/2,1625-height,width,height);
- }catch{
-  ctx.save();ctx.textAlign='center';ctx.font='bold 30px Arial';ctx.fillStyle='#172c40';
-  ctx.fillText('Sächsische Bau GmbH',PAGE_WIDTH/2,1610);ctx.restore();
- }
-}
-export async function exportA4Canvases(pages:HTMLCanvasElement[],title:string,fileName:string,photoReport?:{projectName:string;hasCover:boolean}){
+export async function exportA4Canvases(
+ pages:HTMLCanvasElement[],title:string,fileName:string,options?:{header:(page:HTMLCanvasElement)=>PageHeader}
+){
  const doc=await PDFDocument.create();
  for(const [index,canvas] of pages.entries()){
   const original=originals.get(canvas);
-  if(original){const [page]=await doc.copyPages(original.doc,[original.index]);doc.addPage(page);continue}
-  const ctx=recordedContext(canvas);
-  const number=index+1;
-  if(photoReport){
-   const subtitle=photoReport.projectName&&(!photoReport.hasCover||index>0)?'BV: '+photoReport.projectName:undefined;
-   if(photoReport.hasCover&&index===0)await printCoverLogo(ctx);
-   else await printHeader(ctx,title,number,0,undefined,{hideDate:true,subtitle});
-   printFooter(ctx,number,pages.length);
-  }else{
-   await printHeader(ctx,title,number,pages.length);
-   printFooter(ctx);
+  if(original&&!options){
+   const [page]=await doc.copyPages(original.doc,[original.index]);doc.addPage(page);continue;
   }
-  await appendVectorPage(doc,canvas);
+  const surface=original?newA4Page():{canvas,ctx:recordedContext(canvas)};
+  const number=index+1;
+  if(options){
+   const header=options.header(canvas);
+   await printHeader(surface.ctx,header.title||title,number,0,undefined,{hideDate:true,subtitle:header.subtitle,lines:header.lines});
+   printFooter(surface.ctx,number,pages.length);
+  }else{
+   await printHeader(surface.ctx,title,number,pages.length);
+   printFooter(surface.ctx);
+  }
+  const page=await appendVectorPage(doc,surface.canvas);
+  if(original){
+   const source=original.doc.getPage(original.index);
+   if(!source.node.Contents())continue;
+   const crop=source.getCropBox();
+   const embedded=await doc.embedPage(source,{left:crop.x,bottom:crop.y,right:crop.x+crop.width,top:crop.y+crop.height});
+   const angle=((source.getRotation().angle%360)+360)%360;
+   const sideways=angle===90||angle===270;
+   const w=sideways?embedded.height:embedded.width,h=sideways?embedded.width:embedded.height;
+   const scale=Math.min(534/w,710/h);
+   const left=(595.28-w*scale)/2,bottom=37+(710-h*scale)/2;
+   page.drawPage(embedded,{x:left+(angle===180||angle===270?w*scale:0),y:bottom+(angle===90||angle===180?h*scale:0),
+    width:embedded.width*scale,height:embedded.height*scale,rotate:degrees(-angle)});
+  }
  }
  downloadBlob(new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'}),fileName);
 }
