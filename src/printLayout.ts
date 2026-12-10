@@ -6,6 +6,7 @@ export const PAGE_WIDTH=1240;
 export const PAGE_HEIGHT=1754;
 const LEFT=64;
 const HEADER_BOTTOM=160;
+const reportHeaderRule=(lines:number)=>Math.max(149,124+22*lines);
 const LOGO_MAX_WIDTH=330;
 const LOGO_MAX_HEIGHT=79;
 const fieldHeaders=new WeakMap<HTMLCanvasElement,string[]>();
@@ -55,7 +56,7 @@ export async function printHeader(ctx:CanvasRenderingContext2D,title:string,page
  else if(!style?.hideDate)ctx.fillText(`Datum: ${date.toLocaleDateString('de-DE')}`,textLeft,details?105+details.length*23:109,available);
  lines.forEach((line,index)=>ctx.fillText(line,textLeft,131+index*22,available));
  ctx.textAlign='right';if(total>0&&!details)ctx.fillText(`Seite ${page} von ${total}`,right,details?fieldHeaderRule(details)-10:135);ctx.textAlign='left';
- ctx.fillStyle='#0874b7';ctx.fillRect(LEFT,details?fieldHeaderRule(details):Math.max(149,124+22*lines.length),PAGE_WIDTH-2*LEFT,4);
+ ctx.fillStyle='#0874b7';ctx.fillRect(LEFT,details?fieldHeaderRule(details):reportHeaderRule(lines.length),PAGE_WIDTH-2*LEFT,4);
  ctx.restore();
 }
 export function printFooter(ctx:CanvasRenderingContext2D,page?:number,total?:number){
@@ -79,8 +80,8 @@ export async function exportA4Canvases(
   }
   const surface=original?newA4Page():{canvas,ctx:recordedContext(canvas)};
   const number=index+1;
-  if(options){
-   const header=options.header(canvas);
+  const header=options?.header(canvas);
+  if(header){
    await printHeader(surface.ctx,header.title||title,number,0,undefined,{hideDate:true,subtitle:header.subtitle,lines:header.lines});
    printFooter(surface.ctx,number,pages.length);
   }else{
@@ -96,8 +97,11 @@ export async function exportA4Canvases(
    const angle=((source.getRotation().angle%360)+360)%360;
    const sideways=angle===90||angle===270;
    const w=sideways?embedded.height:embedded.width,h=sideways?embedded.width:embedded.height;
-   const scale=Math.min(534/w,710/h);
-   const left=(595.28-w*scale)/2,bottom=37+(710-h*scale)/2;
+   const bottomMargin=37;
+   const topMargin=Math.max(841.89-bottomMargin-710,(reportHeaderRule(header?.lines?.length||0)+32)*595.28/PAGE_WIDTH);
+   const usableHeight=841.89-bottomMargin-topMargin;
+   const scale=Math.min(534/w,usableHeight/h);
+   const left=(595.28-w*scale)/2,bottom=bottomMargin+(usableHeight-h*scale)/2;
    page.drawPage(embedded,{x:left+(angle===180||angle===270?w*scale:0),y:bottom+(angle===90||angle===180?h*scale:0),
     width:embedded.width*scale,height:embedded.height*scale,rotate:degrees(-angle)});
   }

@@ -1,8 +1,7 @@
-# 0.41.17 – Gesamtdokumentation und Bedienung
+# 0.41.18 – Bestandsplanung und PDF-Export
 
-- Die Gesamtdokumentation bietet drei Detailstufen für das Inhaltsverzeichnis und separate Optionen für Kapitel-, Bauwerks- und Bauteildeckblätter. Qualitätsnachweise sind nach Bauwerk, Bauteil und QS-Ablagekategorie geordnet.
-- Bauwerks- und Bauteildeckblätter können einen wählbaren Planausschnitt mit Markierung enthalten. In der Vorschau lässt sich der Ausschnitt verschieben und zoomen.
-- Das Titelblatt der Fotodokumentation verwendet dieselbe Kopfzeile wie die Folgeseiten. Filter und Bemerkungen stehen in einem Block im unteren Seitendrittel.
-- Bauwerke und Bauteile lassen sich in den Fotodetails anlegen und dem Foto zuordnen. Dokumente öffnen sich direkt aus der digitalen Bauteilakte.
-- Der Abgleich behält die aktuelle Projektansicht bei, der Planviewer sortiert Pläne innerhalb der Ebenen alphabetisch und der Ladehinweis erscheint mittig.
+- Das Mausrad zoomt in der Bestandsplanung am Mauszeiger über der Planfläche. Außerhalb der Fläche wirkt das Mausrad wie gewohnt.
+- Bestandsänderungen können mehreren Bauwerken und Bauteilen zugeordnet werden. Vorhandene Zuordnungen bleiben lesbar.
+- Planausschnitte lassen sich direkt in der Vorschau mit Mausrad, Mausziehen oder Fingergesten einstellen.
+- Das Inhaltsverzeichnis der Gesamtdokumentation zeigt hierarchische Kapitelnummern, gepunktete Linien und rechtsbündige Seitenzahlen. Jede Seite einer Unterlage nennt ihren Dateinamen.
 

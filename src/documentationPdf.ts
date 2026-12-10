@@ -84,38 +84,45 @@ async function documentPages(doc:ConstructionDocument){
   const {canvas,ctx}=newA4Page();
   const img=await imageFromBlob(doc.original);
   drawContained(ctx,img,img.naturalWidth,img.naturalHeight,222,1510);
-  ctx.fillStyle='#172c40';ctx.font='22px Arial';ctx.fillText(doc.name,64,1580,PAGE_WIDTH-128);
   return [canvas];
  }
  return [coverPage('Anlage: '+doc.name,['Originalformat: '+doc.mime,'Die Originaldatei ist separat verfügbar.']).canvas];
 }
 
-type TocRow={text:string;depth:number;index:number};
+type TocRow={text:string;depth:number;index:number;numbered:boolean};
 function contents(rows:TocRow[]){
  const pages:HTMLCanvasElement[]=[];
  const page=()=>{const {canvas,ctx}=coverPage(pages.length?'Inhaltsverzeichnis (Fortsetzung)':'Inhaltsverzeichnis',[]);pages.push(canvas);return ctx};
  let ctx=page(),y=423;
  const draw:(()=>void)[]=[];
+ const levels:number[]=[];
+ const right=PAGE_WIDTH-64;
  for(const row of rows){
-  const left=184+row.depth*33;
+  const left=64+row.depth*33;
+  if(row.numbered){
+   levels.length=row.depth+1;
+   levels[row.depth]=(levels[row.depth]||0)+1;
+  }
+  const chapter=row.numbered?levels.join('.')+'  ':'';
+  const textWidth=right-left-95;
   const font=row.depth<2?'bold 24px Arial':'21px Arial';
   ctx.font=font;
-  const lines=wrapLines(ctx,row.text,PAGE_WIDTH-left-74);
-  let first=true;
-  for(const line of lines){
+  const lines=wrapLines(ctx,chapter+row.text,textWidth);
+  for(const [index,line] of lines.entries()){
    if(y>1610){ctx=page();y=423}
-   const surface=ctx,baseline=y,startsRow=first;
+   const surface=ctx,baseline=y,lastLine=index===lines.length-1;
    draw.push(()=>{
     surface.fillStyle='#172c40';surface.font=font;surface.textAlign='left';
-    surface.fillText(line,left,baseline,PAGE_WIDTH-left-74);
-    if(startsRow){
+    surface.fillText(line,left,baseline,textWidth);
+    if(lastLine){
+     const xStart=Math.min(left+textWidth,left+surface.measureText(line).width)+10;
      surface.font='20px Arial';surface.textAlign='right';
-     surface.fillText(String(row.index+pages.length+2),115,baseline,50);
+     surface.fillText(String(row.index+pages.length+2),right,baseline,70);
      surface.fillStyle='#8296a8';
-     for(let x=127;x<left-10;x+=7)surface.fillRect(x,baseline-4,2,2);
+     for(let x=xStart;x<right-76;x+=7)surface.fillRect(x,baseline-4,2,2);
     }
    });
-   first=false;y+=29;
+   y+=29;
   }
   y+=row.depth===0?16:6;
  }
@@ -144,7 +151,7 @@ export async function exportDocumentation({project,scope,target,buildings,parts,
  const rows:TocRow[]=[];
  const categories=new Map(catalog.map(category=>[category.id,category]));
  const push=(items:HTMLCanvasElement[],header:PageHeader)=>{for(const item of items){pages.push(item);headers.set(item,header)}};
- const toc=(text:string,depth:number,index=pages.length)=>rows.push({text,depth,index});
+ const toc=(text:string,depth:number,index=pages.length,numbered=true)=>rows.push({text,depth,index,numbered});
  const putCover=async(entity:Building|Part,header:PageHeader,type:string)=>{
   const {canvas,ctx,end}=coverPage(entityLabel(entity),[type,project.name]);
   const excerpt=excerpts.get(entity.id);
@@ -188,8 +195,8 @@ export async function exportDocumentation({project,scope,target,buildings,parts,
    for(const [category,docs] of categoryGroups(documents,categories)){
     if(detail!=='compact')toc(category,depth);
     for(const doc of docs){
-     if(detail==='detailed')toc(doc.name,depth+1);
-     push(await documentPages(doc),header);
+     if(detail==='detailed')toc(doc.name,depth+1,pages.length,false);
+     push(await documentPages(doc),{...header,lines:[...(header.lines||[]),'Dateiname: '+doc.name]});
     }
    }
   };

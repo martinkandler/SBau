@@ -3,7 +3,7 @@ import GuardedDialog from './GuardedDialog';
 import {createPortal} from 'react-dom';
 import {projectExportName} from './pdfExport';
 import {photoPartIds} from './photoLinks';
-import {uniqueChanges} from './asBuiltGroups';
+import {changePartIds,uniqueChanges} from './asBuiltGroups';
 import {documentMatchesPart} from './documentLinks';
 import {useEffect,useState} from 'react';
 import {db,type Part,type Photo,type ConstructionDocument,type AsBuiltChange,type Plan,type PartCheck} from './db';
@@ -34,7 +34,7 @@ export default function PartDossier({shortName,part,photos,documents,plans,onOpe
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id,part.buildingId)).sort((a,b)=>b.created-a.created);
  const preview=partDocs.find(document=>document.id===previewId);
  useEffect(()=>setPreviewId(''),[part.id]);
- useEffect(()=>{let alive=true;db.asBuilt.where('partId').equals(part.id).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
+ useEffect(()=>{let alive=true;db.asBuilt.where('projectId').equals(part.projectId).filter(change=>changePartIds(change).includes(part.id)).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
  useEffect(()=>{const next:Record<string,string>={};for(const p of partPhotos)next[p.id]=URL.createObjectURL(p.annotation||p.original);for(const d of partDocs)next[d.id]=URL.createObjectURL(d.original);setUrls(next);return()=>Object.values(next).forEach(URL.revokeObjectURL)},[photos,documents,part.id]);
  return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><div className="dossier-actions"><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button><button type="button" className="primary" onClick={onRecordWork}>Leistung erfassen</button></div></div>
  <div className="dossier-progress" aria-label={`Dokumentationsstand ${percentage} Prozent`}><div><strong>Dokumentationsstand: {percentage}%</strong><span>{completed} von {required} zutreffenden Nachweisen bestätigt</span></div><progress value={required?completed:1} max={required||1}/></div>

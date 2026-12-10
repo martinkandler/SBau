@@ -96,7 +96,8 @@ export default function PlanExcerpt({title,label,options,config,onChange}:{
  const option=options.find(option=>excerptKey(option)===key);
  const [loaded,setLoaded]=useState<{blob:Blob;page:number;source?:Surface}>();
  const canvas=useRef<HTMLCanvasElement>(null);
- const drag=useRef<{x:number;y:number;view:ExcerptView}|null>(null);
+ const pointers=useRef(new Map<number,{x:number;y:number}>());
+ const gesture=useRef<{view:ExcerptView;x:number;y:number;distance:number}|null>(null);
  const image=loaded&&option&&loaded.blob===option.plan.blob&&loaded.page===option.page?loaded:undefined;
  const source=image?.source;
  const view=source&&option?(config?.view||defaultExcerptView(source,option)):undefined;
@@ -110,30 +111,83 @@ export default function PlanExcerpt({title,label,options,config,onChange}:{
  useEffect(()=>{
   if(canvas.current&&source&&option&&view)paintExcerpt(canvas.current,source,option,view,label);
  },[source,option,view,label]);
- const pan=(x:number,y:number,from=view)=>{
-  if(!source||!from)return;
-  const {w,h,cropWidth,cropHeight}=geometry(source,from.zoom);
-  onChange({key,view:boundView(source,{...from,x:from.x+x*cropWidth/w,y:from.y+y*cropHeight/h})});
+ const currentView=useRef(view);
+ currentView.current=view;
+ const transform=(before:ExcerptView,factor:number,from:{x:number;y:number},to=from)=>{
+  if(!source)return;
+  const previous=boundView(source,before);
+  const old=geometry(source,previous.zoom);
+  const zoom=clamp(previous.zoom*factor,1,16),next=geometry(source,zoom);
+  const updated=boundView(source,{zoom,
+   x:previous.x+((from.x-.5)*old.cropWidth-(to.x-.5)*next.cropWidth)/old.w,
+   y:previous.y+((from.y-.5)*old.cropHeight-(to.y-.5)*next.cropHeight)/old.h});
+  currentView.current=updated;
+  onChange({key,view:updated});
  };
- const zoom=(factor:number)=>{
-  if(source&&view)onChange({key,view:boundView(source,{...view,zoom:clamp(view.zoom*factor,1,16)})});
+ const position=(surface:HTMLCanvasElement,x:number,y:number)=>{
+  const rect=surface.getBoundingClientRect();
+  return {x:(x-rect.left)/rect.width,y:(y-rect.top)/rect.height};
  };
+ const wheel=useRef<(event:WheelEvent)=>void>(()=>{});
+ wheel.current=event=>{
+  if(!currentView.current||!canvas.current||!event.deltaY)return;
+  event.preventDefault();
+  const surface=canvas.current;
+  const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?surface.clientHeight:1);
+  transform(currentView.current,Math.exp(-delta*.002),position(surface,event.clientX,event.clientY));
+ };
+ useEffect(()=>{
+  const surface=canvas.current;
+  if(!surface)return;
+  const listener=(event:WheelEvent)=>wheel.current(event);
+  surface.addEventListener('wheel',listener,{passive:false});
+  return()=>surface.removeEventListener('wheel',listener);
+ },[!!option]);
+ useEffect(()=>{pointers.current.clear();gesture.current=null},[key]);
+ const measure=()=>{
+  const [a,b]=pointers.current.values();
+  return a&&(b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:{...a,distance:0});
+ };
+ const begin=()=>{
+  const point=measure(),before=currentView.current;
+  gesture.current=point&&before?{...point,view:before}:null;
+ };
+ const release=(pointerId:number)=>{if(pointers.current.delete(pointerId))begin()};
  return <div className="export-excerpt-body">
   {options.length>0?<><label>Plan für den Ausschnitt<select value={key} onChange={event=>onChange({key:event.target.value})}>
    <option value="">Ohne Planausschnitt</option>
    {options.map(option=><option key={excerptKey(option)} value={excerptKey(option)}>{option.plan.name} · Seite {option.page}</option>)}
   </select></label>
   {option&&<>{image&&!source?<p>Die Vorschau konnte nicht geladen werden.</p>:!source?<p role="status">Planvorschau wird geladen …</p>:null}
-   <canvas ref={canvas} hidden={!source} aria-label={'Planvorschau für '+title}
-    onPointerDown={event=>{if(view&&event.button===0){event.currentTarget.setPointerCapture(event.pointerId);drag.current={x:event.clientX,y:event.clientY,view}}}}
-    onPointerMove={event=>{const start=drag.current;if(start)pan((start.x-event.clientX)/event.currentTarget.clientWidth,(start.y-event.clientY)/event.currentTarget.clientHeight,start.view)}}
-    onLostPointerCapture={()=>{drag.current=null}}/>
-   <div className="export-excerpt-tools">
-    <button type="button" disabled={!view} onClick={()=>zoom(1.3)}>Vergrößern</button>
-    <button type="button" disabled={!view} onClick={()=>zoom(1/1.3)}>Verkleinern</button>
-    <button type="button" disabled={!view} onClick={()=>onChange({key})}>Zurücksetzen</button>
-    {([['Nach links',-.12,0],['Nach rechts',.12,0],['Nach oben',0,-.12],['Nach unten',0,.12]] as const).map(([name,x,y])=><button type="button" key={name} disabled={!view} onClick={()=>pan(x,y)}>{name}</button>)}
-   </div>
+   <canvas ref={canvas} hidden={!source} tabIndex={source?0:undefined} aria-label={'Planvorschau für '+title}
+    onPointerDown={event=>{
+     if(!currentView.current||event.button!==0||pointers.current.size>=2)return;
+     event.currentTarget.setPointerCapture(event.pointerId);
+     pointers.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+     begin();
+    }}
+    onPointerMove={event=>{
+     const initial=gesture.current;
+     if(!initial||!pointers.current.has(event.pointerId))return;
+     pointers.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+     const now=measure();
+     if(!now)return;
+     const surface=event.currentTarget;
+     transform(initial.view,initial.distance?now.distance/initial.distance:1,
+      position(surface,initial.x,initial.y),position(surface,now.x,now.y));
+    }}
+    onPointerUp={event=>release(event.pointerId)}
+    onPointerCancel={event=>release(event.pointerId)}
+    onLostPointerCapture={event=>release(event.pointerId)}
+    onKeyDown={event=>{
+     const before=currentView.current;
+     if(!before)return;
+     const offsets:Record<string,{x:number;y:number}>={ArrowLeft:{x:.62,y:.5},ArrowRight:{x:.38,y:.5},ArrowUp:{x:.5,y:.62},ArrowDown:{x:.5,y:.38}};
+     const offset=offsets[event.key];
+     if(!offset&&event.key!=='+'&&event.key!=='-')return;
+     event.preventDefault();
+     transform(before,event.key==='+'?1.3:event.key==='-'?1/1.3:1,{x:.5,y:.5},offset);
+    }}/>
   </>}</>:<p>Für dieses Objekt ist keine Markierung auf einem Plan vorhanden.</p>}
  </div>;
 }

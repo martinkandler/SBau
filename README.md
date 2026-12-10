@@ -1,4 +1,11 @@
-# 0.41.17 – Gesamtdokumentation und Bedienung
+# 0.41.18 – Bestandsplanung und PDF-Export
+
+- Das Mausrad zoomt in der Bestandsplanung am Mauszeiger über der Planfläche. Außerhalb der Fläche wirkt das Mausrad wie gewohnt.
+- Bestandsänderungen können mehreren Bauwerken und Bauteilen zugeordnet werden. Vorhandene Zuordnungen bleiben lesbar.
+- Planausschnitte lassen sich direkt in der Vorschau mit Mausrad, Mausziehen oder Fingergesten einstellen.
+- Das Inhaltsverzeichnis der Gesamtdokumentation zeigt hierarchische Kapitelnummern, gepunktete Linien und rechtsbündige Seitenzahlen. Jede Seite einer Unterlage nennt ihren Dateinamen.
+
+## 0.41.17 – Gesamtdokumentation und Bedienung
 
 - Die Gesamtdokumentation bietet drei Detailstufen für das Inhaltsverzeichnis und separate Optionen für Kapitel-, Bauwerks- und Bauteildeckblätter. Qualitätsnachweise sind nach Bauwerk, Bauteil und QS-Ablagekategorie geordnet.
 - Bauwerks- und Bauteildeckblätter können einen wählbaren Planausschnitt mit Markierung enthalten. In der Vorschau lässt sich der Ausschnitt verschieben und zoomen.
@@ -378,7 +385,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.17 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.18 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung

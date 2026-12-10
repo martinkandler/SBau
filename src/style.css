@@ -1178,4 +1178,3 @@ select option,select optgroup{
 .export-excerpt-body{padding:0 12px 12px;display:grid;gap:10px}
 .export-excerpt-body canvas{width:100%;height:auto;max-width:760px;background:white;touch-action:none;cursor:grab}
 .export-excerpt-body canvas:active{cursor:grabbing}
-.export-excerpt-tools{display:flex;flex-wrap:wrap;gap:6px}
