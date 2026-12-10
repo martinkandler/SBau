@@ -1,4 +1,11 @@
-# 0.41.18 – Bestandsplanung und PDF-Export
+# 0.41.19 – Musterprojekt und Einführungstour
+
+- Die Tour führt mit Kapiteln, direkter Themenwahl und Übungen durch die aktuellen Arbeitsbereiche. Tourfortschritt lässt sich fortsetzen, die Tour ist im Musterprojekt über das Projektmenü erreichbar.
+- Das Musterprojekt zeigt mehrere Pläne je Markierung, einen mehrseitigen Übungsplan, Fotos mit und ohne Zuordnung, eine Bildanmerkung, verschiedene QS-Fälle und eine mehrfach zugeordnete Bestandsänderung.
+- Ein Leistungsentwurf, ein Beispiel für einen Übertrag, manuelle Nachweisbestätigungen und einstellbare Planausschnitte machen die Abläufe nachvollziehbar.
+- Plan, Foto, Nachweis und LV-Beispiel sind in der Tour als Übungsdateien verfügbar. Bestehende Demo-Eingaben bleiben bei der Erweiterung erhalten. „Demo zurücksetzen“ stellt die vollständige Ausgangslage wieder her.
+
+## 0.41.18 – Bestandsplanung und PDF-Export
 
 - Das Mausrad zoomt in der Bestandsplanung am Mauszeiger über der Planfläche. Außerhalb der Fläche wirkt das Mausrad wie gewohnt.
 - Bestandsänderungen können mehreren Bauwerken und Bauteilen zugeordnet werden. Vorhandene Zuordnungen bleiben lesbar.
@@ -385,7 +392,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.18 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.19 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
