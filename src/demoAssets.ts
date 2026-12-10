@@ -33,6 +33,17 @@ export const demoPlans: DemoPlan[] = [
   {file: '13_Entwaesserung_Schachtdetail.pdf', name: 'Kontrollschacht SCH01 – Prinzipschnitt', number: 'D02', revision: '01', level: 'detail', building: 3, part: 15},
 ];
 
+export const demoPracticeFiles = {
+  plan:'14_Uebungsplan_Widerlager.pdf',
+  photo:'04_Widerlager_W01_Schalung.jpg',
+  document:'07_Abnahme_Bewehrung_Widerlager.pdf',
+  lv:'DEMO_LV_Import.csv',
+} as const;
+export const demoExtraAssets=[
+  demoPracticeFiles.plan,demoPracticeFiles.document,'08_Projektfreigabe_DEMO.pdf',
+  '09_Messprotokoll_Entwaesserung.pdf','DEMO_F01_Anmerkung.png',
+] as const;
+
 export const DEMO_COVER_FILE = '05_Ueberbau_Lindenstrasse.jpg';
 
 export const demoPhotos = [
@@ -56,17 +67,17 @@ export async function loadDemoAsset(name: string) {
   const url = files['./demo-assets/' + name];
   if (!url) throw new Error('Musterdatei fehlt im Paket: ' + name);
   const response = await fetch(url);
-  const mime = name.endsWith('.pdf') ? PDF : 'image/jpeg';
+  const mime = name.endsWith('.pdf')?PDF:name.endsWith('.png')?'image/png':name.endsWith('.csv')?'text/csv':'image/jpeg';
   const blob = await response.blob();
-  if (!response.ok || blob.type !== mime || !blob.size) {
+  if (!response.ok || !blob.size || (mime!== 'text/csv' && blob.type !== mime)) {
     throw new Error('Musterdatei konnte nicht geladen werden: ' + name);
   }
-  return blob;
+  return blob.type===mime?blob:blob.slice(0,blob.size,mime);
 }
 
 export async function loadDemoAssets() {
   const names = [...demoPlans, ...demoPhotos, ...demoDocuments].map(asset => asset.file);
-  names.push(demoRevision);
+  names.push(demoRevision,...demoExtraAssets);
   const entries = await Promise.all(names.map(async name => [name, await loadDemoAsset(name)] as const));
   const blobs = new Map(entries);
   return (name: string) => blobs.get(name)!;

@@ -1,0 +1,5 @@
+OZ;Kurztext;Einheit;Vertragsmenge;Einheitspreis;Zeilentyp;Langtext
+30;Musterabschnitt;;;;Titel;Fiktive Übungspositionen für die Importvorschau
+30.01;Dokumentation und Aufmaß;;;;Untertitel;
+30.01.010;Muster-Aufmaß erstellen;St;2;85,50;Position;Übungsposition mit fiktiver Menge und fiktivem Preis
+30.01.020;Muster-Bestandsplan übergeben;St;1;140,00;Position;Übungsposition für eine PDF-Übergabe

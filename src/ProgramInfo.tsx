@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Bestandspläne lassen sich mit dem Mausrad zoomen und Bestandsänderungen mehreren Bauwerken und Bauteilen zuordnen. In der Gesamtdokumentation sind Kapitelnummern und Dateinamen sichtbar.</p>
+   <p>Das Musterprojekt und seine Tour führen durch die App. Übungsdateien, mehrseitige Pläne und Nachweise sowie vorbereitete Abrechnungsbeispiele helfen beim Einstieg.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>
