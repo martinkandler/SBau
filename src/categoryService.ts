@@ -1,8 +1,13 @@
 import {db,uid,type AppCategory,type CategorySystem} from './db';
-import {STANDARD_CATEGORIES} from './categoryCatalog';
+import {ACCEPTANCE_CATEGORIES,STANDARD_CATEGORIES} from './categoryCatalog';
 export async function ensureCategoryCatalog(){
- const existing=await db.appCategories.where('scope').equals('global').count();
- if(!existing)await db.appCategories.bulkPut(STANDARD_CATEGORIES);
+ await db.transaction('rw',db.appCategories,async()=>{
+  const existing=await db.appCategories.where('scope').equals('global').count();
+  if(!existing){await db.appCategories.bulkPut(STANDARD_CATEGORIES);return}
+  const installed=await db.appCategories.bulkGet(ACCEPTANCE_CATEGORIES.map(category=>category.id));
+  const missing=ACCEPTANCE_CATEGORIES.filter((_,index)=>!installed[index]);
+  if(missing.length)await db.appCategories.bulkAdd(missing);
+ });
  // Reconcile previously persisted global defaults without touching project-specific additions.
  const erdbau=await db.appCategories.get('component:2');
  if(erdbau?.scope==='global'&&erdbau.name==='Tiefbau')await db.appCategories.update(erdbau.id,{name:'Erdbau'});

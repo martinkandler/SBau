@@ -1,4 +1,17 @@
 import type {AppCategory} from "./db";
+const acceptanceNames=[
+ "Baugrund","Spezialtiefbau","Bewehrung","Traggerüst","SpSt, Lager, ÜKO",
+ "Abdichtung","Sonstige","Zustandsfestst.+TS-Abn","Schlussabnahme","MA-Abnahme",
+];
+export const ACCEPTANCE_CATEGORIES:AppCategory[]=[
+ {id:"quality:1.6",system:"quality",name:"Abnahmen",code:"1.6",scope:"global",sortOrder:100,active:true,externalFolderPath:"1.6 Abnahmen"},
+ ...acceptanceNames.map((name,index):AppCategory=>{
+  const code="1.6."+(index+1);
+  return {id:"quality:"+code,system:"quality",name,code,parentId:"quality:1.6",scope:"global",
+   sortOrder:101+index,active:true,externalFolderPath:"1.6 Abnahmen/"+code+" "+name};
+ }),
+];
+
 export const STANDARD_CATEGORIES:AppCategory[] = [
   {
     "id": "component:0",
@@ -1003,5 +1016,6 @@ export const STANDARD_CATEGORIES:AppCategory[] = [
     "scope": "global",
     "sortOrder": 99,
     "active": true
-  }
+  },
+  ...ACCEPTANCE_CATEGORIES
 ];

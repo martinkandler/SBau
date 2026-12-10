@@ -19,7 +19,8 @@ export type PartCheck={id:string;projectId:string;partId:string;key:string;done:
 export type LVPosition={id:string;projectId:string;oz:string;text:string;unit:string;contractQty:number;unitPrice:number;kind:string;rowType?:'Titel'|'Untertitel'|'Position';longText?:string;archived?:boolean};
 export type Measurement={id:string;projectId:string;positionId:string;description:string;expression:string;quantity:number;partId:string;created:number;graphic?:{planId:string;page:number;mode:string;points:{x:number;y:number}[];metersPerPixel:number;thickness:number;fill?:boolean;opacity?:number;color?:string}};
 export type LVImportRecord={id:string;projectId:string;kind:'Vertrag'|'Nachtrag';fileName:string;created:number;rows:number};
-export type AccountingSheet={id:string;projectId:string;name:string;from:string;to:string;status:'Entwurf'|'Übergeben'|'Abgeschlossen';created:number;updated:number};
+export type AccountingTransferRecord={entryId:string;position:string;description:string;targetSheetId:string;targetSheetName:string;date:number};
+export type AccountingSheet={transfers?:AccountingTransferRecord[];id:string;projectId:string;name:string;from:string;to:string;status:'Entwurf'|'Übergeben'|'Abgeschlossen';created:number;updated:number};
 export type AccountingEntry={id:string;projectId:string;sheetId:string;positionId:string;buildingIds?:string[];partIds:string[];date:string;description:string;basis:'plan'|'measured'|'formula'|'document'|'open';quantityText:string;formula:string;planId:string;planIds?:string[];documentIds:string[];photoIds:string[];note:string;status:'Erfasst'|'Rückfrage'|'Zurückgestellt'|'Übernommen';created:number;updated:number;sourceEntryId?:string;fieldEnabled?:boolean;fieldSheetNo?:string;fieldTrade?:string;fieldNotes?:string;fieldSketch?:import('./FieldSketch').SketchMark[]};
 export type AccountingDraft={
  id:string;

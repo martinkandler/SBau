@@ -58,7 +58,8 @@ export default function AccountingWorkspace({projectId,mode,parts,plans,start,on
  const [saving,setSaving]=useState(false);
  const [loaded,setLoaded]=useState(false);
  const [sketchExpanded,setSketchExpanded]=useState(false);
- const [exportReview,setExportReview]=useState<'pdf'|'zip'|null>(null);
+ const [exportReview,setExportReview]=useState<'pdf'|'zip'|'json'|null>(null)
+ const [exportEntryIds,setExportEntryIds]=useState<string[]>([]);;
  const draft=useAccountingDraft(editing);
  const initialRequest=useRef<AccountingStart|null>(null);
  const openEditor=(item:AccountingEntry,saved?:AccountingEntry,restored?:AccountingDraft)=>{
@@ -280,7 +281,53 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  };
  const setSheetStatus=async(status:AccountingSheet['status'])=>{if(!currentSheet)return;await db.accountingSheets.update(currentSheet.id,{status,updated:Date.now()});await refresh()};
  const openTransfer=(entry:AccountingEntry,mode:'copy'|'move')=>setTransfer({entry,mode,target:'new',name:'',from:today().slice(0,7)+'-01',to:today(),docs:false,photos:false,field:false});
- const applyTransfer=async()=>{if(!transfer||transferring)return;const t=transfer;const now=Date.now();if(t.target==='new'&&(!t.name.trim()||!t.from||!t.to||t.from>t.to)){showError('Bitte Bezeichnung und gültigen Zeitraum eingeben.');return}setTransferring(true);try{const targetId=t.target==='new'?uid():t.target;await db.transaction('rw',db.accountingSheets,db.accountingEntries,db.fieldCounters,async()=>{const source=await db.accountingEntries.get(t.entry.id);if(!source||source.projectId!==projectId)throw Error('Leistung nicht gefunden.');if(t.target==='new'){await db.accountingSheets.add({id:targetId,projectId,name:t.name.trim(),from:t.from,to:t.to,status:'Entwurf',created:now,updated:now})}else{const target=await db.accountingSheets.get(targetId);if(!target||target.projectId!==projectId||target.id===source.sheetId||target.status==='Abgeschlossen')throw Error('Ungültiger Zielzettel.')}if(t.mode==='move'){await db.accountingEntries.update(source.id,{sheetId:targetId,fieldSheetNo:source.fieldSheetNo||(fieldEnabled(source)?await allocateFieldNo():undefined),updated:now})}else{await db.accountingEntries.add({...source,id:uid(),sheetId:targetId,sourceEntryId:undefined,date:today(),quantityText:'',formula:'',status:'Erfasst',documentIds:t.docs?source.documentIds:[],photoIds:t.photos?source.photoIds:[],fieldEnabled:t.field&&fieldEnabled(source),fieldSheetNo:t.field&&fieldEnabled(source)?await allocateFieldNo():undefined,fieldTrade:t.field?source.fieldTrade:undefined,fieldNotes:t.field?source.fieldNotes:undefined,fieldSketch:t.field?source.fieldSketch:undefined,created:now,updated:now})}});setTransfer(null);setSheetId(targetId);await refresh();notify(t.mode==='copy'?'Leistung dupliziert. Bitte neue Zuwachsmenge erfassen.':'Leistung verschoben.')}catch(err){showError('Übertragung fehlgeschlagen: '+String(err))}finally{setTransferring(false)}};
+ const applyTransfer=async()=>{
+  if(!transfer||transferring)return;
+  const t=transfer,now=Date.now();
+  if(t.target==='new'&&(!t.name.trim()||!t.from||!t.to||t.from>t.to)){
+   showError('Bitte Bezeichnung und gültigen Zeitraum eingeben.');return;
+  }
+  setTransferring(true);
+  try{
+   const targetId=t.target==='new'?uid():t.target;
+   await db.transaction('rw',db.accountingSheets,db.accountingEntries,db.accountingDrafts,db.fieldCounters,async()=>{
+    const source=await db.accountingEntries.get(t.entry.id);
+    if(!source||source.projectId!==projectId||source.sheetId!==t.entry.sheetId)throw Error('Die Leistung wurde zwischenzeitlich geändert oder verschoben.');
+    const sourceSheet=await db.accountingSheets.get(source.sheetId);
+    if(!sourceSheet)throw Error('Der bisherige Abrechnungszettel fehlt.');
+    const target:AccountingSheet|undefined=t.target==='new'?
+     {id:targetId,projectId,name:t.name.trim(),from:t.from,to:t.to,status:'Entwurf',created:now,updated:now}:
+     await db.accountingSheets.get(targetId);
+    if(!target||target.projectId!==projectId||target.id===source.sheetId||target.status==='Abgeschlossen')throw Error('Ungültiger Zielzettel.');
+    if(t.target==='new')await db.accountingSheets.add(target);
+    else await db.accountingSheets.update(target.id,{updated:now});
+    if(t.mode==='move'){
+     if(await db.accountingDrafts.get(source.id))throw Error('Bitte zuerst die offenen Änderungen an der Leistung speichern oder verwerfen.');
+     await db.accountingEntries.update(source.id,{sheetId:target.id,fieldSheetNo:source.fieldSheetNo||(fieldEnabled(source)?await allocateFieldNo():undefined),updated:now});
+     const item=position(source.positionId);
+     await db.accountingSheets.update(sourceSheet.id,{updated:now,transfers:[...(sourceSheet.transfers||[]),{
+      entryId:source.id,position:item?.oz||'',description:source.description||item?.text||'Leistung',
+      targetSheetId:target.id,targetSheetName:target.name,date:now
+     }]});
+    }else{
+     await db.accountingEntries.add({...source,id:uid(),sheetId:target.id,sourceEntryId:undefined,date:today(),
+      quantityText:'',formula:'',status:'Erfasst',documentIds:t.docs?source.documentIds:[],photoIds:t.photos?source.photoIds:[],
+      fieldEnabled:t.field&&fieldEnabled(source),fieldSheetNo:t.field&&fieldEnabled(source)?await allocateFieldNo():undefined,
+      fieldTrade:t.field?source.fieldTrade:undefined,fieldNotes:t.field?source.fieldNotes:undefined,
+      fieldSketch:t.field?source.fieldSketch:undefined,created:now,updated:now});
+    }
+   });
+   setTransfer(null);setSheetId(targetId);await refresh();
+   notify(t.mode==='copy'?'Leistung dupliziert. Bitte neue Zuwachsmenge erfassen.':'Leistung in den Zielzettel verschoben.');
+  }catch(error){showError('Übertragung fehlgeschlagen: '+String(error))}
+  finally{setTransferring(false)}
+ };
+ const openExport=(format:'pdf'|'zip'|'json')=>{
+  setExportEntryIds(sheetEntries.map(entry=>entry.id));
+  setExportReview(format);
+ };
+ const selectedExportEntries=sheetEntries.filter(entry=>exportEntryIds.includes(entry.id));
+ const exportAmount=selectedExportEntries.reduce((sum,entry)=>sum+(amounts.get(entry.id)??0),0);
  const missingAttachments=(entry:AccountingEntry)=>[
   ...planIds(entry).filter(id=>!plans.some(plan=>plan.id===id&&plan.blob?.size)).map(id=>({type:'plan' as const,id,label:'Plan'})),
   ...entry.documentIds.filter(id=>!docs.some(doc=>doc.id===id&&doc.original?.size)).map(id=>({type:'document' as const,id,label:'Nachweis'})),
@@ -305,29 +352,29 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   ];
   return {entry,item,problems,attachments,blocked:!item||isHeading(item)||missing.length>0};
  }):[];
- const exportPDF=async(asZip=false)=>{if(!currentSheet)return;setBusy(true);try{
+ const exportPDF=async(exportEntries:AccountingEntry[],asZip=false)=>{if(!currentSheet)return;setBusy(true);try{
  const output=await PDFDocument.create();const font=await output.embedFont(StandardFonts.Helvetica);const pages:HTMLCanvasElement[]=[];let page=newA4Page(),y=210;
  const addCanvas=async(c:HTMLCanvasElement,title=`Abrechnungszettel – ${currentSheet.name}`)=>{const ctx=recordedContext(c);await printHeader(ctx,title,0,0);printFooter(ctx);await appendVectorPage(output,c)};
  const widths=[160,410,190,350],left=64,bottom=1650,lineHeight=27;
  type CellLine={text:string;bold?:boolean;rule?:boolean};
  const wrap=(text:string,width:number,bold=false):CellLine[]=>{page.ctx.font=`${bold?'bold ':''}19px Arial`;const result:CellLine[]=[];for(const paragraph of text.split('\n')){let row='';for(const word of paragraph.split(/\s+/)){if(!word)continue;if(row&&page.ctx.measureText(row+' '+word).width>width){result.push({text:row,bold});row=''}for(const char of (row?' ':'')+word){if(row&&page.ctx.measureText(row+char).width>width){result.push({text:row,bold});row=''}row+=char}}result.push({text:row,bold})}return result};
  const sections=(items:[string,string][],width:number):CellLine[]=>{const result:CellLine[]=[];for(const [label,value] of items){if(!value.trim())continue;if(result.length)result.push({text:'',rule:true});result.push(...wrap(label,width,true),...wrap(value,width))}return result};
- const header=()=>{const c=page.ctx;c.fillStyle='#172c40';c.font='22px Arial';c.fillText(`${currentSheet.name} · ${dateDE(currentSheet.from)} bis ${dateDE(currentSheet.to)}`,left,205,1110);c.font='bold 20px Arial';c.fillText('Gesamtsumme Abrechnungszettel (netto): '+formatAmount(sheetAmount),left,232,1110);y=250;let x=left;['HLV/NT Pos.','Bauteil / Erläuterung','Menge / Betrag netto','Plan / Anlage'].forEach((label,i)=>{c.fillStyle='#edf2f6';c.fillRect(x,y,widths[i],50);c.strokeStyle='#b8c5d0';c.strokeRect(x,y,widths[i],50);c.fillStyle='#172c40';c.font='bold 18px Arial';c.fillText(label,x+9,y+31,widths[i]-18);x+=widths[i]});y+=50};
+ const header=()=>{const c=page.ctx;c.fillStyle='#172c40';c.font='22px Arial';c.fillText(`${currentSheet.name} · ${dateDE(currentSheet.from)} bis ${dateDE(currentSheet.to)}`,left,205,1110);c.font='bold 20px Arial';c.fillText('Summe der Übergabe (netto): '+formatAmount(exportEntries.reduce((sum,entry)=>sum+(amounts.get(entry.id)??0),0)),left,232,1110);y=250;let x=left;['HLV/NT Pos.','Bauteil / Erläuterung','Menge / Betrag netto','Plan / Anlage'].forEach((label,i)=>{c.fillStyle='#edf2f6';c.fillRect(x,y,widths[i],50);c.strokeStyle='#b8c5d0';c.strokeRect(x,y,widths[i],50);c.fillStyle='#172c40';c.font='bold 18px Arial';c.fillText(label,x+9,y+31,widths[i]-18);x+=widths[i]});y+=50};
  const fresh=()=>{pages.push(page.canvas);page=newA4Page();header()};
  const row=(cells:CellLine[][])=>{const count=Math.max(1,...cells.map(c=>c.length));let offset=0;const fullHeight=count*lineHeight+20;if(fullHeight<=bottom-300&&y+fullHeight>bottom)fresh();while(offset<count){let capacity=Math.floor((bottom-y-20)/lineHeight);if(capacity<1){fresh();capacity=Math.floor((bottom-y-20)/lineHeight)}const take=Math.min(capacity,count-offset),height=take*lineHeight+20;let x=left;cells.forEach((lines,i)=>{const c=page.ctx;c.strokeStyle='#b8c5d0';c.strokeRect(x,y,widths[i],height);lines.slice(offset,offset+take).forEach((l,j)=>{const baseline=y+29+j*lineHeight;if(l.rule){c.strokeStyle='#d6dce4';c.beginPath();c.moveTo(x+9,baseline-12);c.lineTo(x+widths[i]-9,baseline-12);c.stroke()}else{c.font=`${l.bold?'bold ':''}19px Arial`;c.fillStyle='#172c40';c.fillText(l.text,x+9,baseline)}});x+=widths[i]});y+=height;offset+=take;if(offset<count)fresh()}};
  header();
- for(const e of sheetEntries){const p=position(e.positionId);row([wrap(p?.oz||'Position fehlt',widths[0]-18,true),sections([['Bauwerke',(e.buildingIds||[]).map(id=>buildings.find(b=>b.id===id)?.name||id).join(', ')],['Bauteile',e.partIds.map(id=>parts.find(p=>p.id===id)?.name||id).join(', ')],['Erläuterungen',e.description||'']],widths[1]-18),wrap(((e.quantityText?quantityLabel(e):'')||({plan:'Gemäß Plan',document:'Gemäß Nachweis',formula:'Gemäß Ansatz',open:'Noch zu ermitteln',measured:'Gemessen'}[e.basis]))+'\n'+(amounts.get(e.id)===undefined?'–':formatAmount(amounts.get(e.id)!)),widths[2]-18),sections([['Pläne',planNames(e)],['Hinweise',e.note||'']],widths[3]-18)])}
+ for(const e of exportEntries){const p=position(e.positionId);row([wrap(p?.oz||'Position fehlt',widths[0]-18,true),sections([['Bauwerke',(e.buildingIds||[]).map(id=>buildings.find(b=>b.id===id)?.name||id).join(', ')],['Bauteile',e.partIds.map(id=>parts.find(p=>p.id===id)?.name||id).join(', ')],['Erläuterungen',e.description||'']],widths[1]-18),wrap(((e.quantityText?quantityLabel(e):'')||({plan:'Gemäß Plan',document:'Gemäß Nachweis',formula:'Gemäß Ansatz',open:'Noch zu ermitteln',measured:'Gemessen'}[e.basis]))+'\n'+(amounts.get(e.id)===undefined?'–':formatAmount(amounts.get(e.id)!)),widths[2]-18),sections([['Pläne',planNames(e)],['Hinweise',e.note||'']],widths[3]-18)])}
  pages.push(page.canvas);for(const c of pages)await addCanvas(c);
  if(asZip){
  const files:{path:string;blob:Blob}[]=[];const used=new Set<string>();const seen=new Map<string,string>();const references:{title:string;path:string}[]=[];
  const add=(key:string,folder:string,name:string,blob:Blob,mime:string)=>{const prior=seen.get(key);if(prior)return prior;const base=archiveName(name,mime);let path=folder+'/'+base,n=2;while(used.has(path.toLowerCase())){const dot=base.lastIndexOf('.');path=folder+'/'+(dot>0?base.slice(0,dot)+'_'+n+base.slice(dot):base+'_'+n);n++}used.add(path.toLowerCase());seen.set(key,path);files.push({path,blob});return path};
- for(const [i,e] of sheetEntries.entries()){
+ for(const [i,e] of exportEntries.entries()){
  const prefix=`${i+1} · OZ ${position(e.positionId)?.oz||''}`;
  const ref=(path:string)=>references.push({title:prefix,path});
  for(const id of planIds(e)){const p=plans.find(x=>x.id===id);if(!p)throw Error('Zugeordneter Plan fehlt: '+id);ref(add('plan:'+id,'01_Pläne',p.name,p.blob,p.mime))}
  for(const id of e.documentIds){const d=docs.find(x=>x.id===id);if(!d)throw Error('Zugeordneter Nachweis fehlt: '+id);ref(add('doc:'+id,'02_Qualitätssicherung',d.name,d.original,d.mime))}
  for(const id of e.photoIds){const p=photos.find(x=>x.id===id);if(!p)throw Error('Zugeordnetes Foto fehlt: '+id);ref(add('photo:'+id,'03_Fotodokumentation',p.name,p.original,p.original.type))}
- if(fieldEnabled(e)){const no=e.fieldSheetNo||String(sheetEntries.slice(0,i+1).filter(fieldEnabled).length);const field=await PDFDocument.create();const canvases=await fieldPages({...e,fieldSheetNo:no});for(const [j,c] of canvases.entries()){const ctx=recordedContext(c);await printHeader(ctx,'Feldaufmaß',j+1,canvases.length);printFooter(ctx);await appendVectorPage(field,c)}ref(add('field:'+e.id,'04_Feldaufmaße','Feldaufmaß_'+no+'.pdf',new Blob([new Uint8Array(await field.save())],{type:'application/pdf'}),'application/pdf'))}
+ if(fieldEnabled(e)){const no=e.fieldSheetNo||String(exportEntries.slice(0,i+1).filter(fieldEnabled).length);const field=await PDFDocument.create();const canvases=await fieldPages({...e,fieldSheetNo:no});for(const [j,c] of canvases.entries()){const ctx=recordedContext(c);await printHeader(ctx,'Feldaufmaß',j+1,canvases.length);printFooter(ctx);await appendVectorPage(field,c)}ref(add('field:'+e.id,'04_Feldaufmaße','Feldaufmaß_'+no+'.pdf',new Blob([new Uint8Array(await field.save())],{type:'application/pdf'}),'application/pdf'))}
  }
  if(references.length){let ip=output.addPage([595.28,841.89]),iy=755;const head=()=>{ip.drawText('Anlagenverzeichnis – ZIP',{x:40,y:790,size:20,font});iy=755};head();for(const r of references){const lines:string[]=[];let line='';for(const ch of safeText(r.path,font)){if(font.widthOfTextAtSize(line+ch,10)>510){lines.push(line);line=''}line+=ch}if(line)lines.push(line);if(iy<65+lines.length*14){ip=output.addPage([595.28,841.89]);head()}ip.drawText(safeText(r.title,font),{x:40,y:iy,size:11,font});iy-=16;for(const l of lines){ip.drawText(l,{x:40,y:iy,size:10,font});iy-=14}iy-=8}}
  const all=output.getPages();all.forEach((p,i)=>p.drawText(`${i+1} / ${all.length}`,{x:p.getWidth()-65,y:10,size:9,font}));const base='Abrechnungszettel_'+archiveName(currentSheet.name,'');files.unshift({path:base+'.pdf',blob:new Blob([new Uint8Array(await output.save())],{type:'application/pdf'})});downloadBlob(await zipFiles(files),base+'.zip');return;
@@ -335,11 +382,33 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  const indexStart=output.getPageCount();const indexRows:{title:string;page:number}[]=[];
  const section=async(title:string)=>{indexRows.push({title,page:output.getPageCount()})};
  const appendImage=async(blob:Blob,title:string)=>{const img=await imageFromBlob(blob);const c=newA4Page();c.ctx.font='23px Arial';c.ctx.fillStyle='#173650';c.ctx.fillText(title,65,205,1100);drawContained(c.ctx,img,img.naturalWidth,img.naturalHeight,240,1650);await addCanvas(c.canvas)};
- for(const [i,e] of sheetEntries.entries()){const prefix=`${i+1} · OZ ${position(e.positionId)?.oz||''}`;if(fieldEnabled(e)){await section(prefix+' - Feldaufmaß Nr. '+(e.fieldSheetNo||String(sheetEntries.slice(0,i+1).filter(fieldEnabled).length)));for(const c of await fieldPages({...e,fieldSheetNo:e.fieldSheetNo||String(sheetEntries.slice(0,i+1).filter(fieldEnabled).length)}))await addCanvas(c,'Feldaufmaß')}const linked=docs.filter(d=>e.documentIds.includes(d.id)&&/lieferschein/i.test(d.kind));if(linked.length){await section(prefix+' - Lieferscheine');for(const d of linked){if(d.mime==='application/pdf'||/\.pdf$/i.test(d.name)){const original=await PDFDocument.load(await d.original.arrayBuffer());for(const p of await output.copyPages(original,original.getPageIndices()))output.addPage(p)}else await appendImage(d.original,d.name)}}const pictures=photos.filter(p=>e.photoIds.includes(p.id));if(pictures.length){await section(prefix+' - Fotodokumentation');for(const p of pictures)await appendImage(p.annotation||p.original,p.name+' · '+(parts.find(x=>x.id===p.partId)?.name||''))}}
+ const appendAttachment=async(blob:Blob,mime:string,name:string)=>{
+  if(mime==='application/pdf'||/\.pdf$/i.test(name)){
+   const original=await PDFDocument.load(await blob.arrayBuffer());
+   for(const copied of await output.copyPages(original,original.getPageIndices()))output.addPage(copied);
+  }else await appendImage(blob,name);
+ };
+ for(const [i,e] of exportEntries.entries()){
+  const prefix=`${i+1} · OZ ${position(e.positionId)?.oz||''}`;
+  if(fieldEnabled(e)){
+   const number=e.fieldSheetNo||String(exportEntries.slice(0,i+1).filter(fieldEnabled).length);
+   await section(prefix+' – Feldaufmaß Nr. '+number);
+   for(const c of await fieldPages({...e,fieldSheetNo:number}))await addCanvas(c,'Feldaufmaß');
+  }
+  for(const plan of plans.filter(plan=>planIds(e).includes(plan.id))){
+   await section(prefix+' – Plan: '+plan.name);await appendAttachment(plan.blob,plan.mime,plan.name);
+  }
+  for(const doc of docs.filter(doc=>e.documentIds.includes(doc.id))){
+   await section(prefix+' – Nachweis: '+doc.name);await appendAttachment(doc.original,doc.mime,doc.name);
+  }
+  for(const photo of photos.filter(photo=>e.photoIds.includes(photo.id))){
+   await section(prefix+' – Foto: '+photo.name);await appendImage(photo.annotation||photo.original,photo.name);
+  }
+ }
  const indexCount=Math.max(1,Math.ceil(indexRows.length/32));for(let n=0;n<indexCount;n++){const ip=output.insertPage(indexStart+n,[595.28,841.89]);ip.drawText('Anlagenverzeichnis',{x:40,y:790,size:20,font});ip.drawText('Anlage / Bezeichnung',{x:40,y:755,size:11,font});ip.drawText('Seite',{x:515,y:755,size:11,font});indexRows.slice(n*32,(n+1)*32).forEach((r,i)=>{const y=730-i*21;let title=safeText(r.title,font);while(font.widthOfTextAtSize(title,11)>460)title=title.slice(0,-2)+'…';ip.drawText(title,{x:40,y,size:11,font});ip.drawText(String(r.page+indexCount+1),{x:525,y,size:11,font})})}
  const all=output.getPages();all.forEach((p,i)=>p.drawText(`${i+1} / ${all.length}`,{x:Math.max(10,p.getWidth()-65),y:10,size:9,font,color:rgb(.2,.2,.2)}));downloadBlob(new Blob([new Uint8Array(await output.save())],{type:'application/pdf'}),`Abrechnungszettel_${currentSheet.name.replace(/[^a-z0-9-]/gi,'_')}.pdf`)
  }catch(e){showError((asZip?'ZIP: ':'PDF: ')+String(e))}finally{setBusy(false)}};
- const exportJSON=()=>{if(!currentSheet)return;downloadBlob(new Blob([JSON.stringify({format:'sbau.akte-0.38',sheet:currentSheet,entries:sheetEntries,positions:positions.filter(p=>sheetEntries.some(e=>e.positionId===p.id))},null,2)],{type:'application/json'}),`Abrechnungszettel_${currentSheet.id}.json`)};
+ const exportJSON=(exportEntries:AccountingEntry[])=>{if(!currentSheet)return;downloadBlob(new Blob([JSON.stringify({format:'sbau.akte-0.38',sheet:{...currentSheet,transfers:undefined},entries:exportEntries,positions:positions.filter(p=>exportEntries.some(e=>e.positionId===p.id))},null,2)],{type:'application/json'}),`Abrechnungszettel_${currentSheet.id}.json`)};
  return <section className="section accounting-v038">
  {mode==='lv'?<><div className="accounting-heading"><div><AreaHeading area="Leistungsverzeichnis"/><p>Schreibgeschützte Vertragsgrundlage. Hauptvertrag und Nachträge getrennt importieren, durchsuchen und ersetzen.</p></div></div>
  <div className="billing-actions"><button className={kind==='Vertrag'?'primary':''} onClick={()=>{setKind('Vertrag');setExpandedTitles([]);setQuery('')}}>Hauptvertrag</button><button className={kind==='Nachtrag'?'primary':''} onClick={()=>{setKind('Nachtrag');setExpandedTitles([]);setQuery('')}}>Nachträge (99.*)</button><label className="accounting-upload"><Upload size={16}/> {busy?'Einlesen …':'LV importieren / ersetzen'}<input type="file" accept=".ribx81,.x81,.x83,.x84,.xml,.xlsx,.csv" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void previewFile(f);e.target.value=''}}/></label><button className="danger" onClick={()=>void removeLV()}><Trash2 size={16}/> LV löschen</button></div>
@@ -383,20 +452,34 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
    <button type="button" onClick={()=>{setSheetId(restored.entry.sheetId);openEditor(restored.entry,undefined,restored)}}>Entwurf öffnen</button>
   </li>)}</ul>
  </details>}
- {currentSheet&&<><div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>{currentSheet.name}</h3><p>{dateDE(currentSheet.from)} – {dateDE(currentSheet.to)} · {sheetEntries.length} Leistungen · {currentSheet.status}</p></div><div className="accounting-sheet-controls"><button onClick={()=>setSheetEditor({...currentSheet})}><Pencil size={16}/> Zettel bearbeiten</button><button className="danger" onClick={()=>void deleteSheet()}><Trash2 size={16}/> Löschen</button></div></div><div className="accounting-actions"><button className="primary" onClick={()=>newEntry(currentSheet)}><Plus size={16}/> Leistung ergänzen</button><button onClick={()=>setExportReview('pdf')} disabled={busy}><Download size={16}/> PDF-Zuarbeit</button><button onClick={()=>setExportReview('zip')} disabled={busy}><Download size={16}/> ZIP-Export</button><button onClick={exportJSON}><Download size={16}/> Datenexport</button><label>Status <select aria-label="Status Abrechnungszettel" value={currentSheet.status} onChange={e=>void setSheetStatus(e.target.value as AccountingSheet['status'])}><option value="Entwurf">In Bearbeitung</option><option value="Übergeben">An Abrechner übergeben</option><option value="Abgeschlossen">Abgeschlossen</option></select></label></div></div>
+ {currentSheet&&<><div className="accounting-sheet-panel"><div className="accounting-panel-title"><div><h3>{currentSheet.name}</h3><p>{dateDE(currentSheet.from)} – {dateDE(currentSheet.to)} · {sheetEntries.length} Leistungen · {currentSheet.status}</p></div><div className="accounting-sheet-controls"><button onClick={()=>setSheetEditor({...currentSheet})}><Pencil size={16}/> Zettel bearbeiten</button><button className="danger" onClick={()=>void deleteSheet()}><Trash2 size={16}/> Löschen</button></div></div><div className="accounting-actions"><button className="primary" onClick={()=>newEntry(currentSheet)}><Plus size={16}/> Leistung ergänzen</button><button onClick={()=>openExport('pdf')} disabled={busy}><Download size={16}/> PDF-Zuarbeit</button><button onClick={()=>openExport('zip')} disabled={busy}><Download size={16}/> ZIP-Export</button><button disabled={busy} onClick={()=>openExport('json')}><Download size={16}/> Datenexport</button><label>Status <select aria-label="Status Abrechnungszettel" value={currentSheet.status} onChange={e=>void setSheetStatus(e.target.value as AccountingSheet['status'])}><option value="Entwurf">In Bearbeitung</option><option value="Übergeben">An Abrechner übergeben</option><option value="Abgeschlossen">Abgeschlossen</option></select></label></div></div>
   <div className="billing-total">
    <div><span>Gesamtsumme Abrechnungszettel (netto)</span><strong>{formatAmount(sheetAmount)}</strong></div>
    {missingAmounts>0&&<small>{missingAmounts} {missingAmounts===1?'Leistung ohne berechenbaren Betrag':'Leistungen ohne berechenbaren Betrag'}</small>}
   </div>
-  <div className="billing-table-scroll"><table className="billing-table"><thead><tr><th>HLV/NT-Pos.</th><th>Bauteil / Erläuterung</th><th>Zuwachsmenge / Grundlage</th><th className="billing-amount">Abrechnungsbetrag netto</th><th>Plan / Anlage</th><th></th></tr></thead><tbody>{sheetEntries.map(e=>{const p=position(e.positionId);return <tr key={e.id}><td>{p?.oz||'Entfernte Position'}</td><td>{scopeNames(e)}<div>{e.description}</div></td><td>{(e.quantityText?quantityLabel(e):'')||({plan:'Gemäß Plan',document:'Gemäß Nachweis',formula:'Gemäß Ansatz',open:'Noch zu ermitteln',measured:'Gemessen'}[e.basis])}</td><td className="billing-amount">{amounts.get(e.id)===undefined?'–':formatAmount(amounts.get(e.id)!)}</td><td>{planNames(e)} · {e.documentIds.length} Dokument(e), {e.photoIds.length} Foto(s)<div>{e.note}</div></td><td><button onClick={()=>openSavedEntry(e)}>Bearbeiten</button><button title="Leistung duplizieren" onClick={()=>openTransfer(e,'copy')}><Copy size={15}/> Duplizieren</button><button title="Leistung verschieben" onClick={()=>openTransfer(e,'move')}><ArrowRightLeft size={15}/> Verschieben</button><button title="Eintrag löschen" onClick={()=>void deleteEntry(e)}><Trash2 size={15}/></button></td></tr>})}</tbody></table></div>{!sheetEntries.length&&<p>Noch keine Leistungen erfasst. Du kannst im Laufe des Abrechnungszeitraums jederzeit Positionen ergänzen.</p>}
+  <div className="billing-table-scroll"><table className="billing-table"><thead><tr><th>HLV/NT-Pos.</th><th>Bauteil / Erläuterung</th><th>Zuwachsmenge / Grundlage</th><th className="billing-amount">Abrechnungsbetrag netto</th><th>Plan / Anlage</th><th></th></tr></thead><tbody>{sheetEntries.map(e=>{const p=position(e.positionId);return <tr key={e.id}><td>{p?.oz||'Entfernte Position'}</td><td>{scopeNames(e)}<div>{e.description}</div></td><td>{(e.quantityText?quantityLabel(e):'')||({plan:'Gemäß Plan',document:'Gemäß Nachweis',formula:'Gemäß Ansatz',open:'Noch zu ermitteln',measured:'Gemessen'}[e.basis])}</td><td className="billing-amount">{amounts.get(e.id)===undefined?'–':formatAmount(amounts.get(e.id)!)}</td><td>{planNames(e)} · {e.documentIds.length} Dokument(e), {e.photoIds.length} Foto(s)<div>{e.note}</div></td><td><button onClick={()=>openSavedEntry(e)}>Bearbeiten</button><button title="Leistung duplizieren" onClick={()=>openTransfer(e,'copy')}><Copy size={15}/> Duplizieren</button><button title="In nächsten Abrechnungszettel verschieben" onClick={()=>openTransfer(e,'move')}><ArrowRightLeft size={15}/> Verschieben</button><button title="Eintrag löschen" onClick={()=>void deleteEntry(e)}><Trash2 size={15}/></button></td></tr>})}</tbody></table></div>{!sheetEntries.length&&<p>Noch keine Leistungen erfasst. Du kannst im Laufe des Abrechnungszeitraums jederzeit Positionen ergänzen.</p>}
+  {!!currentSheet.transfers?.length&&<details className="accounting-transfers">
+   <summary>Verschobene Leistungen ({currentSheet.transfers.length})</summary>
+   <ul>{[...currentSheet.transfers].reverse().map(transfer=><li key={transfer.entryId+':'+transfer.date}>
+    {transfer.position&&<strong>{transfer.position} · </strong>}{transfer.description}
+    <small> Verschoben am {new Date(transfer.date).toLocaleDateString('de-DE')} in {sheets.find(sheet=>sheet.id===transfer.targetSheetId)?.name||transfer.targetSheetName}</small>
+   </li>)}</ul>
+  </details>}
  </>}
  {sheetEditor&&<GuardedDialog value={sheetEditor} onDiscard={()=>setSheetEditor(null)}>{requestClose=><div className="modal small" role="dialog" aria-modal="true" aria-label="Abrechnungszettel bearbeiten" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>Abrechnungszettel bearbeiten</h2><button className="modal-close-x" title="Schließen" aria-label="Schließen" onClick={requestClose}><X size={20}/></button></div><label>Bezeichnung<input value={sheetEditor.name} onChange={e=>setSheetEditor({...sheetEditor,name:e.target.value})}/></label><label>Zeitraum von<input type="date" value={sheetEditor.from} onChange={e=>setSheetEditor({...sheetEditor,from:e.target.value})}/></label><label>Zeitraum bis<input type="date" value={sheetEditor.to} onChange={e=>setSheetEditor({...sheetEditor,to:e.target.value})}/></label><div className="modal-actions"><button className="primary" onClick={()=>void saveSheet()}><Save size={16}/> Änderungen speichern</button></div></div>}</GuardedDialog>}
- {exportReview&&currentSheet&&<div className="modalback" onClick={()=>setExportReview(null)}><div className="modal accounting-review" role="dialog" aria-modal="true" aria-label="Abrechnungszettel prüfen" onClick={event=>event.stopPropagation()}>
-  <div className="modal-head"><h2>Abrechnungszettel prüfen</h2><button className="modal-close-x" aria-label="Schließen" onClick={()=>setExportReview(null)}><X size={20}/></button></div>
-  <p>{currentSheet.name} · {reviewRows.length} Leistungen · {formatAmount(sheetAmount)} netto</p>
-  <div className="accounting-review-table"><table className="billing-table"><thead><tr><th>OZ / Leistung</th><th>Menge</th><th>Einheit</th><th className="billing-amount">Betrag netto</th><th>Feldaufmaß</th><th>Anlagen / Prüfung</th><th>Aktion</th></tr></thead><tbody>
+ {exportReview&&currentSheet&&<div className="modalback" onClick={()=>setExportReview(null)}><div className="modal accounting-review" role="dialog" aria-modal="true" aria-label="Leistungen zur Übergabe auswählen" onClick={event=>event.stopPropagation()}>
+  <div className="modal-head"><h2>Leistungen zur Übergabe auswählen</h2><button className="modal-close-x" aria-label="Schließen" onClick={()=>setExportReview(null)}><X size={20}/></button></div>
+  <p>{currentSheet.name} · {selectedExportEntries.length} von {reviewRows.length} Leistungen · {formatAmount(exportAmount)} netto</p>
+  <div className="accounting-actions"><button type="button" onClick={()=>setExportEntryIds(sheetEntries.map(entry=>entry.id))}>Alle auswählen</button>
+   <button type="button" onClick={()=>setExportEntryIds([])}>Auswahl leeren</button></div>
+  <p>Abgewählte Leistungen bleiben auf diesem Zettel. Über „Verschieben“ kannst du sie separat übertragen.</p>
+  <div className="accounting-review-table"><table className="billing-table"><thead><tr><th>Übergabe</th><th>OZ / Leistung</th><th>Menge</th><th>Einheit</th><th className="billing-amount">Betrag netto</th><th>Feldaufmaß</th><th>Anlagen / Prüfung</th><th>Aktion</th></tr></thead><tbody>
    {reviewRows.map(({entry,item,problems,attachments,blocked})=><tr key={entry.id}>
-    <td><strong>{item?.oz||'–'}</strong><br/>{item?.text||entry.description||'Leistung'}</td>
+    <td><input type="checkbox" aria-label={`Leistung ${item?.oz||''} ${entry.description||item?.text||''} auswählen`} checked={exportEntryIds.includes(entry.id)} onChange={event=>{
+     const checked=event.target.checked;
+     setExportEntryIds(ids=>checked?[...ids,entry.id]:ids.filter(id=>id!==entry.id));
+    }}/></td>
+    <td><strong>{item?.oz||'–'}</strong><br/>{item?.text||entry.description||'Leistung'}{item?.text&&entry.description&&<small className="accounting-review-description">{entry.description}</small>}</td>
     <td>{(entry.quantityText||'').trim()||'–'}</td><td>{item?.unit||'–'}</td>
     <td className="billing-amount">{amounts.get(entry.id)===undefined?'–':formatAmount(amounts.get(entry.id)!)}</td>
     <td>{fieldEnabled(entry)?entry.fieldSheetNo||'Fehlt':'–'}</td>
@@ -410,9 +493,10 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
   </tbody></table></div>
   {!reviewRows.length&&<p>Dieser Abrechnungszettel enthält noch keine Leistungen.</p>}
   <div className="modal-actions"><button type="button" onClick={()=>setExportReview(null)}>Abbrechen</button>
-   <button className="primary" type="button" disabled={busy||!reviewRows.length||reviewRows.some(row=>row.blocked)} onClick={()=>{
-    const zip=exportReview==='zip';setExportReview(null);void exportPDF(zip);
-   }}>{reviewRows.some(row=>row.problems.length)?'Mit Hinweisen exportieren':exportReview==='zip'?'ZIP exportieren':'PDF herunterladen'}</button>
+   <button className="primary" type="button" disabled={busy||!selectedExportEntries.length||(exportReview!=='json'&&reviewRows.some(row=>row.blocked&&exportEntryIds.includes(row.entry.id)))} onClick={()=>{
+    const format=exportReview;setExportReview(null);
+    if(format==='json')exportJSON(selectedExportEntries);else void exportPDF(selectedExportEntries,format==='zip');
+   }}>{exportReview==='json'?'Daten exportieren':reviewRows.some(row=>row.problems.length&&exportEntryIds.includes(row.entry.id))?'Mit Hinweisen exportieren':exportReview==='zip'?'ZIP exportieren':'PDF herunterladen'}</button>
   </div>
  </div></div>}
  {lvTarget&&<GuardedDialog value={[lvTarget?.sheetId,sheetName,from,to]} disabled={choosingTarget} onDiscard={()=>{setLvTarget(null);resetSheetFields()}}>{requestClose=><div className="modal small" role="dialog" aria-modal="true" aria-labelledby="lv-target-title">
@@ -462,8 +546,8 @@ let y=top;const heading=(title:string)=>{c.fillStyle='#173650';c.fillRect(64,y,1
  <button type="button" disabled={saving} onClick={requestClose}>Verwerfen</button><button disabled={saving} className="primary" onClick={()=>void saveEntry()}><Save size={16}/> Speichern</button></div></div>}</GuardedDialog>}
  </>}
   {editing&&lvOpen&&<LVPicker positions={positions} selected={editing.positionId} onClose={()=>setLvOpen(false)} onSelect={id=>{setEditing(old=>old?{...old,positionId:id}:old);setLvOpen(false)}}/>}
- {editing&&treePicker&&<AccountingTreePicker title={treePicker==='scope'?'Bauwerke / Bauteile auswählen':'Pläne auswählen'} nodes={treePicker==='scope'?scopeTree(buildings,parts):planTree(plans)} selected={treePicker==='scope'?[...(editing.buildingIds||[]).map(id=>'building:'+id),...editing.partIds.map(id=>'part:'+id)]:planIds(editing).map(id=>'plan:'+id)} onClose={()=>setTreePicker(null)} onApply={keys=>{if(treePicker==='scope'){updateScope(keys.filter(k=>k.startsWith('building:')).map(k=>k.slice(9)),keys.filter(k=>k.startsWith('part:')).map(k=>k.slice(5)))}else{const ids=keys.map(k=>k.slice(5));setEditing(old=>old?{...old,planIds:ids,planId:ids[0]||''}:old)}setTreePicker(null)}}/>}
- {transfer&&<GuardedDialog value={transfer} className="modalback lv-picker-back" disabled={transferring} onDiscard={()=>setTransfer(null)}>{requestClose=><div className="modal small accounting-transfer" role="dialog" aria-modal="true"><div className="modal-head"><h2>Leistung {transfer.mode==='copy'?'duplizieren':'verschieben'}</h2><button className="modal-close-x" disabled={transferring} onClick={requestClose} aria-label="Schließen"><X size={20}/></button></div><p>{position(transfer.entry.positionId)?.oz} – {position(transfer.entry.positionId)?.text}</p><label>Ziel-Abrechnungszettel<select value={transfer.target} onChange={e=>setTransfer({...transfer,target:e.target.value})}><option value="new">Neuen Abrechnungszettel erstellen</option>{sheets.filter(s=>s.id!==transfer.entry.sheetId&&s.status!=='Abgeschlossen').map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>{transfer.target==='new'&&<><label>Bezeichnung<input value={transfer.name} onChange={e=>setTransfer({...transfer,name:e.target.value})}/></label><label>Von<input type="date" value={transfer.from} onChange={e=>setTransfer({...transfer,from:e.target.value})}/></label><label>Bis<input type="date" value={transfer.to} onChange={e=>setTransfer({...transfer,to:e.target.value})}/></label></>}{transfer.mode==='copy'?<><p>Die Zuwachsmenge bleibt leer. LV-Position, Bauwerke, Bauteile und Pläne werden übernommen.</p><label className="transfer-check"><input type="checkbox" checked={transfer.docs} onChange={e=>setTransfer({...transfer,docs:e.target.checked})}/> Qualitätsnachweise übernehmen</label><label className="transfer-check"><input type="checkbox" checked={transfer.photos} onChange={e=>setTransfer({...transfer,photos:e.target.checked})}/> Fotos übernehmen</label><label className="transfer-check"><input type="checkbox" checked={transfer.field} onChange={e=>setTransfer({...transfer,field:e.target.checked})}/> Feldaufmaß übernehmen</label></>:<p>Die Leistung wird mit allen Mengen und Anlagen verschoben und entfällt im bisherigen Zettel.</p>}<div className="modal-actions"><button disabled={transferring} className="primary" onClick={()=>void applyTransfer()}>{transferring?'Speichern …':transfer.mode==='copy'?'Duplizieren':'Verschieben'}</button></div></div>}</GuardedDialog>}
+ {editing&&treePicker&&<AccountingTreePicker includeParent={treePicker==='scope'} title={treePicker==='scope'?'Bauwerke / Bauteile auswählen':'Pläne auswählen'} nodes={treePicker==='scope'?scopeTree(buildings,parts):planTree(plans)} selected={treePicker==='scope'?[...(editing.buildingIds||[]).map(id=>'building:'+id),...editing.partIds.map(id=>'part:'+id)]:planIds(editing).map(id=>'plan:'+id)} onClose={()=>setTreePicker(null)} onApply={keys=>{if(treePicker==='scope'){updateScope(keys.filter(k=>k.startsWith('building:')).map(k=>k.slice(9)),keys.filter(k=>k.startsWith('part:')).map(k=>k.slice(5)))}else{const ids=keys.map(k=>k.slice(5));setEditing(old=>old?{...old,planIds:ids,planId:ids[0]||''}:old)}setTreePicker(null)}}/>}
+ {transfer&&<GuardedDialog value={transfer} className="modalback lv-picker-back" disabled={transferring} onDiscard={()=>setTransfer(null)}>{requestClose=><div className="modal small accounting-transfer" role="dialog" aria-modal="true"><div className="modal-head"><h2>Leistung {transfer.mode==='copy'?'duplizieren':'verschieben'}</h2><button className="modal-close-x" disabled={transferring} onClick={requestClose} aria-label="Schließen"><X size={20}/></button></div><p>{position(transfer.entry.positionId)?.oz} – {position(transfer.entry.positionId)?.text}</p><label>Ziel-Abrechnungszettel<select value={transfer.target} onChange={e=>setTransfer({...transfer,target:e.target.value})}><option value="new">Neuen Abrechnungszettel erstellen</option>{sheets.filter(s=>s.id!==transfer.entry.sheetId&&s.status!=='Abgeschlossen').map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>{transfer.target==='new'&&<><label>Bezeichnung<input value={transfer.name} onChange={e=>setTransfer({...transfer,name:e.target.value})}/></label><label>Von<input type="date" value={transfer.from} onChange={e=>setTransfer({...transfer,from:e.target.value})}/></label><label>Bis<input type="date" value={transfer.to} onChange={e=>setTransfer({...transfer,to:e.target.value})}/></label></>}{transfer.mode==='copy'?<><p>Die Zuwachsmenge bleibt leer. LV-Position, Bauwerke, Bauteile und Pläne werden übernommen.</p><label className="transfer-check"><input type="checkbox" checked={transfer.docs} onChange={e=>setTransfer({...transfer,docs:e.target.checked})}/> Qualitätsnachweise übernehmen</label><label className="transfer-check"><input type="checkbox" checked={transfer.photos} onChange={e=>setTransfer({...transfer,photos:e.target.checked})}/> Fotos übernehmen</label><label className="transfer-check"><input type="checkbox" checked={transfer.field} onChange={e=>setTransfer({...transfer,field:e.target.checked})}/> Feldaufmaß übernehmen</label></>:<p>Mengen, Notizen, Aufmaß und Anlagen werden in den Zielzettel übernommen. Im bisherigen Zettel bleibt ein Vermerk.</p>}<div className="modal-actions"><button disabled={transferring} className="primary" onClick={()=>void applyTransfer()}>{transferring?'Speichern …':transfer.mode==='copy'?'Duplizieren':'Verschieben'}</button></div></div>}</GuardedDialog>}
  
  </section>;
 }
