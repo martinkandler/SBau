@@ -1188,3 +1188,27 @@ select option,select optgroup{
 [data-tour-focus=true]{outline:2px solid #5aaaf5;outline-offset:3px}
 body:has(.modalback,.photo-editor,.field-sketch-expanded,[role=alertdialog]) :is(.tour-root,.tour-resume){visibility:hidden}
 @media(max-width:650px){.tour-popover{padding:10px 12px;max-height:min(62dvh,480px)}.tour-controls{margin-block:8px 0}.tour-progress{margin-block:8px}}
+
+.project-trash-list{list-style:none;padding:0;display:grid;gap:10px}
+.project-trash-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere}
+.project-trash-list small{display:block;color:var(--muted);margin-top:4px}
+.project-trash-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.billing-table-scroll .billing-sheet-table{min-width:780px}
+.billing-sheet-table th,.accounting-review-table th{white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
+.billing-sheet-table td{vertical-align:top}
+.billing-sheet-table td:is(:nth-child(2),:nth-child(5)){overflow-wrap:anywhere}
+.billing-col-position{width:7rem}
+.billing-col-quantity{width:9rem}
+.billing-col-amount{width:10rem}
+.billing-col-actions{width:15rem}
+.billing-position-number{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
+.billing-sheet-table td:first-child small,.billing-estimate{display:block;margin-top:4px}
+.billing-estimate{font-weight:650;color:var(--field-text)}
+.quantity-editor .estimate-check{display:flex;flex-direction:row;align-items:center;gap:7px;grid-column:1/-1}
+.entry-long-text{margin-top:8px;line-height:1.5;overflow-wrap:anywhere}
+.entry-long-text p,.lv-picker-detail p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.lv-picker-detail{margin:0 6px 6px;padding:12px;background:var(--surface-inner)}
+.lv-picker-detail button{margin-top:8px}
+.billing-sheet-table th:first-child{white-space:nowrap}
+.billing-sheet-table th.billing-amount,.accounting-review-table th.billing-amount{white-space:normal}
