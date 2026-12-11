@@ -1,4 +1,9 @@
-# 0.41.20 – Abrechnung und Papierkorb
+# 0.41.21 – PDF-Dateien in Projektpaketen
+
+- Beim Paketimport werden Dateien unabhängig von der Paketdatei gespeichert. PDF-Pläne, PDF-Revisionen und PDF-Nachweise werden beim Speichern anhand des Dateiverweises geprüft.
+- Dokumentvorschau und Link zum separaten Öffnen verwenden dieselbe ausgewählte Datei. Beim Bearbeiten der Dokumentangaben bleibt die aktuell gespeicherte Originaldatei erhalten.
+
+## 0.41.20 – Abrechnung und Papierkorb
 
 - Der Positionsauswahldialog zeigt den LV-Langtext vor der Übernahme. Im Formular bleibt der Langtext unter der gewählten Position einsehbar.
 - Die Abrechnungstabelle hält Positionsnummern und Eurobeträge einzeilig. Spaltenköpfe brechen zwischen Wörtern um.
@@ -399,7 +404,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.20 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.21 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
