@@ -1,4 +1,11 @@
-# 0.41.19 – Musterprojekt und Einführungstour
+# 0.41.20 – Abrechnung und Papierkorb
+
+- Der Positionsauswahldialog zeigt den LV-Langtext vor der Übernahme. Im Formular bleibt der Langtext unter der gewählten Position einsehbar.
+- Die Abrechnungstabelle hält Positionsnummern und Eurobeträge einzeilig. Spaltenköpfe brechen zwischen Wörtern um.
+- „Menge geschätzt“ kennzeichnet eine Leistung in Tabelle, Übergabevorschau, Abrechnungs-PDF, ZIP und Datenexport.
+- Der Papierkorb auf der Startseite unterstützt das Wiederherstellen und endgültige lokale Löschen von Projekten.
+
+## 0.41.19 – Musterprojekt und Einführungstour
 
 - Die Tour führt mit Kapiteln, direkter Themenwahl und Übungen durch die aktuellen Arbeitsbereiche. Tourfortschritt lässt sich fortsetzen, die Tour ist im Musterprojekt über das Projektmenü erreichbar.
 - Das Musterprojekt zeigt mehrere Pläne je Markierung, einen mehrseitigen Übungsplan, Fotos mit und ohne Zuordnung, eine Bildanmerkung, verschiedene QS-Fälle und eine mehrfach zugeordnete Bestandsänderung.
