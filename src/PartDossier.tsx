@@ -1,4 +1,4 @@
-import DocumentMedia from './DocumentMedia';
+import DocumentMedia,{useDocumentUrl} from './DocumentMedia';
 import GuardedDialog from './GuardedDialog';
 import {createPortal} from 'react-dom';
 import {projectExportName} from './pdfExport';
@@ -33,6 +33,7 @@ export default function PartDossier({shortName,part,photos,documents,plans,onOpe
  const automatic=evidenceStatus(detected,checks).done;
  const partDocs=documents.filter(d=>documentMatchesPart(d,part.id,part.buildingId)).sort((a,b)=>b.created-a.created);
  const preview=partDocs.find(document=>document.id===previewId);
+ const previewUrl=useDocumentUrl(preview?.original);
  useEffect(()=>setPreviewId(''),[part.id]);
  useEffect(()=>{let alive=true;db.asBuilt.where('projectId').equals(part.projectId).filter(change=>changePartIds(change).includes(part.id)).toArray().then(data=>{if(alive)setChanges(uniqueChanges(data.sort((a,b)=>b.created-a.created)))});return()=>{alive=false}},[part.id]);
  useEffect(()=>{const next:Record<string,string>={};for(const p of partPhotos)next[p.id]=URL.createObjectURL(p.annotation||p.original);for(const d of partDocs)next[d.id]=URL.createObjectURL(d.original);setUrls(next);return()=>Object.values(next).forEach(URL.revokeObjectURL)},[photos,documents,part.id]);
@@ -49,6 +50,6 @@ export default function PartDossier({shortName,part,photos,documents,plans,onOpe
  {tab==='photos'&&<div className="dossier-content">{partPhotos.length?<div className="dossier-photo-grid">{partPhotos.map(p=><a key={p.id} href={urls[p.id]} target="_blank" rel="noreferrer" title={p.name}><img src={urls[p.id]} alt={p.name||'Bauteilfoto'} loading="lazy"/><span>{p.name||'Foto'}{p.captured?' · '+p.captured:''}</span></a>)}</div>:<p className="dossier-empty">Noch keine Fotos zugeordnet.</p>}<button type="button" onClick={onOpenPhotos}>Fotodokumentation öffnen</button></div>}
  {tab==='documents'&&<div className="dossier-content">{partDocs.length?<div className="dossier-file-list">{partDocs.map(d=><div className="dossier-document-row" key={d.id}><button type="button" onClick={()=>setPreviewId(d.id)}><strong>{d.name}</strong><small>{d.kind||'Dokument'} · {new Date(d.created).toLocaleDateString('de-DE')}</small></button><a href={urls[d.id]} download={projectExportName(d.name||'Dokument',shortName)}>Herunterladen ↓</a></div>)}</div>:<p className="dossier-empty">Noch keine Dokumente zugeordnet.</p>}<button type="button" onClick={onOpenDocuments}>Dokumentenverwaltung öffnen</button></div>}
  {tab==='changes'&&<div className="dossier-content">{changes.length?<div className="dossier-file-list">{changes.map(c=><div className="dossier-change" key={c.id}><strong>{c.number?c.number+' · ':''}{c.name||'Bestandsänderung'}</strong><small>{c.status||'Ohne Status'} · {c.date||new Date(c.created).toLocaleDateString('de-DE')} · {plans.find(p=>p.id===c.planId)?.name||'Plan nicht vorhanden'}</small><p>{c.description}</p></div>)}</div>:<p className="dossier-empty">Noch keine Bestandsänderungen mit diesem Bauteil verknüpft.</p>}</div>}
- {preview&&createPortal(<GuardedDialog onDiscard={()=>setPreviewId('')}>{close=><div className="doc-dialog" role="dialog" aria-modal="true" aria-label="Dokumentvorschau"><div className="doc-dialog-head"><strong>{preview.name}</strong><button type="button" autoFocus onClick={close}>Schließen</button></div><DocumentMedia url={urls[preview.id]} name={preview.name} mime={preview.mime}/><div className="doc-foot"><a href={urls[preview.id]} target="_blank" rel="noreferrer">Separat öffnen</a></div></div>}</GuardedDialog>,document.body)}
+ {preview&&createPortal(<GuardedDialog onDiscard={()=>setPreviewId('')}>{close=><div className="doc-dialog" role="dialog" aria-modal="true" aria-label="Dokumentvorschau"><div className="doc-dialog-head"><strong>{preview.name}</strong><button type="button" autoFocus onClick={close}>Schließen</button></div><DocumentMedia url={previewUrl} blob={preview.original} name={preview.name} mime={preview.mime}/><div className="doc-foot"><a href={previewUrl||undefined} target="_blank" rel="noreferrer">Separat öffnen</a></div></div>}</GuardedDialog>,document.body)}
  </section>
 }

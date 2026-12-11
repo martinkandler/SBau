@@ -1,5 +1,5 @@
 import {syncDatabase,type PortableCommit} from './syncFolder';
-import {captureProject,difference,hashBlob,isRow,recordKey,referencedFiles,storeChanges,validRecord,type Snapshot} from './syncRecords';
+import {captureProject,difference,hashBytes,isRow,recordKey,referencedFiles,storeChanges,validRecord,type Snapshot} from './syncRecords';
 import {mergeSnapshots,resolveFieldNumbers,type ResolveConflicts} from './projectSync';
 
 const format='sbau.akte-paket-1';
@@ -78,21 +78,21 @@ export async function readPacket(file:Blob){
   keys.add(change.key);
  }
  const refs=referencedFiles(changes.map(change=>change.value));
- const files=new Map<string,Blob>();
+ const files=new Map<string,{offset:number;size:number}>();
  let cursor=4+size;
  for(const entry of raw.media){
   if(!isRow(entry)||typeof entry.hash!=='string'||!hashPattern.test(entry.hash)||typeof entry.size!=='number'||
    !Number.isSafeInteger(entry.size)||entry.size<0||files.has(entry.hash)||refs.get(entry.hash)?.size!==entry.size||cursor+entry.size>file.size){
    throw Error('Das Paket enthält unvollständige oder ungültige Dateien.');
   }
-  files.set(entry.hash,file.slice(cursor,cursor+entry.size));cursor+=entry.size;
+  files.set(entry.hash,{offset:cursor,size:entry.size});cursor+=entry.size;
  }
  if(cursor!==file.size)throw Error('Das Projektpaket ist unvollständig.');
- return {header:raw as unknown as PacketHeader,files};
+ return {header:raw as unknown as PacketHeader,files,source:file};
 }
 
 export async function importPacket(packet:Awaited<ReturnType<typeof readPacket>>,expectedProject:string|undefined,resolve:ResolveConflicts){
- const {header,files}=packet;
+ const {header,files,source}=packet;
  const {commit}=header;
  if(expectedProject&&commit.projectId!==expectedProject)throw Error('Die Datei gehört zu einem anderen Projekt.');
  const known=await syncDatabase.portable.get(commit.id);
@@ -110,14 +110,21 @@ export async function importPacket(packet:Awaited<ReturnType<typeof readPacket>>
  if(commit.base&&!local.exists)throw Error('Bitte zuerst ein vollständiges Projektpaket auf diesem Gerät öffnen.');
  const merged=local.exists?await mergeSnapshots(base,local.state,incoming,resolve,['Auf diesem Gerät','In der Änderungsdatei']):new Map(incoming);
  const reassigned=resolveFieldNumbers(commit.projectId,merged,incoming);
+ const importedFiles=new Map<string,Blob>();
  await storeChanges(commit.projectId,local,merged,async ref=>{
   const existing=local.files.get(ref.hash);
   if(existing?.size===ref.size)return existing;
-  const blob=files.get(ref.hash);
-  if(!blob)throw Error('Eine Originaldatei aus dem Ausgangsstand fehlt auf diesem Gerät. Bitte ein vollständiges Projektpaket übernehmen.');
-  if(await hashBlob(blob)!==ref.hash)throw Error('Eine Projektdatei im Paket wurde verändert.');
+  const cached=importedFiles.get(ref.hash);
+  if(cached?.size===ref.size)return cached;
+  const range=files.get(ref.hash);
+  if(!range)throw Error('Eine Originaldatei aus dem Ausgangsstand fehlt auf diesem Gerät. Bitte ein vollständiges Projektpaket übernehmen.');
+  // Persist an independent file instead of a view into the selected package.
+  const bytes=await source.slice(range.offset,range.offset+range.size).arrayBuffer();
+  if(bytes.byteLength!==ref.size||await hashBytes(bytes)!==ref.hash)throw Error('Eine Projektdatei im Paket ist beschädigt. Das Paket wurde nicht übernommen.');
+  const blob=new Blob([bytes],{type:ref.type});
+  importedFiles.set(ref.hash,blob);
   return blob;
- });
+ },true);
  await remember(commit);
  return {projectId:commit.projectId,duplicate:false,reassigned};
 }

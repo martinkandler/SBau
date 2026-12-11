@@ -1,7 +1,18 @@
 import {useEffect,useRef,useState} from 'react';
 import {getDocument,type PDFDocumentLoadingTask,type PDFDocumentProxy,type RenderTask} from 'pdfjs-dist';
 
-function PdfPreview({url,name}:{url:string;name:string}){
+export function useDocumentUrl(blob?:Blob){
+ const [resolved,setResolved]=useState<{blob:Blob;url:string}>();
+ useEffect(()=>{
+  if(!blob){setResolved(undefined);return}
+  const url=URL.createObjectURL(blob);
+  setResolved({blob,url});
+  return()=>URL.revokeObjectURL(url);
+ },[blob]);
+ return resolved?.blob===blob?resolved?.url||'':'';
+}
+
+function PdfPreview({url,blob,name}:{url:string;blob?:Blob;name:string}){
  const canvas=useRef<HTMLCanvasElement>(null);
  const [document,setDocument]=useState<PDFDocumentProxy>();
  const [page,setPage]=useState(1);
@@ -9,10 +20,18 @@ function PdfPreview({url,name}:{url:string;name:string}){
  const [error,setError]=useState(false);
  useEffect(()=>{
   let active=true;
-  const task:PDFDocumentLoadingTask=getDocument({url});
-  void task.promise.then(value=>{if(active)setDocument(value)},()=>{if(active)setError(true)});
-  return()=>{active=false;void task.destroy().catch(()=>{})};
- },[url]);
+  let task:PDFDocumentLoadingTask|undefined;
+  void (async()=>{
+   try{
+    const options=blob?{data:new Uint8Array(await blob.arrayBuffer())}:{url};
+    if(!active)return;
+    task=getDocument(options);
+    const value=await task.promise;
+    if(active)setDocument(value);
+   }catch{if(active)setError(true)}
+  })();
+  return()=>{active=false;void task?.destroy().catch(()=>{})};
+ },[url,blob]);
  useEffect(()=>{
   if(!document)return;
   let active=true;
@@ -47,9 +66,10 @@ function PdfPreview({url,name}:{url:string;name:string}){
  </>;
 }
 
-export default function DocumentMedia({url,mime,name}:{url:string;mime:string;name:string}){
- return <div className={'doc-preview'+(mime==='application/pdf'?' doc-preview-pdf':'')}>
-  {url&&(mime==='application/pdf'?<PdfPreview key={url} url={url} name={name}/>:
+export default function DocumentMedia({url,blob,mime,name}:{url:string;blob?:Blob;mime:string;name:string}){
+ const pdf=mime==='application/pdf'||/\.pdf$/i.test(name);
+ return <div className={'doc-preview'+(pdf?' doc-preview-pdf':'')}>
+  {url&&(pdf?<PdfPreview key={url} url={url} blob={blob} name={name}/>:
    mime.startsWith('image/')?<img src={url} alt={name}/>:<p>Keine integrierte Vorschau verfügbar.</p>)}
  </div>;
 }

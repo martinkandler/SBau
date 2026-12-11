@@ -11,7 +11,8 @@ const table=(name:TableName)=>db[name] as unknown as Table<Row,string>;
 
 export const isRow=(value:unknown):value is Row=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const toHex=(bytes:ArrayBuffer)=>Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
-export const hashBlob=async(blob:Blob)=>toHex(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()));
+export const hashBytes=async(bytes:ArrayBuffer)=>toHex(await crypto.subtle.digest('SHA-256',bytes));
+export const hashBlob=async(blob:Blob)=>hashBytes(await blob.arrayBuffer());
 export const imageHash=/^[a-f0-9]{64}$/;
 export const recordKey=(tableName:TableName,id:string)=>tableName+':'+id;
 
@@ -85,7 +86,9 @@ export function referencedFiles(value:unknown,files=new Map<string,Media>()):Map
 async function hydrate(value:unknown,readFile:(ref:Media)=>Promise<Blob>):Promise<unknown>{
  const media=mediaReference(value);
  if(media){
-  const typed=(await readFile(media)).slice(0,media.size,media.type);
+  const blob=await readFile(media);
+  if(blob.size!==media.size)throw Error('Die Größe einer Originaldatei stimmt nicht mit ihrem Dateiverweis überein.');
+  const typed=blob.type===media.type?blob:new Blob([blob],{type:media.type});
   return media.dataUrl?readDataUrl(typed):typed;
  }
  if(Array.isArray(value)){
@@ -134,10 +137,10 @@ export function difference(base:Snapshot,next:Snapshot):Delta{
  return [...keys].sort().filter(key=>!same(base.get(key),next.get(key))).map(key=>({key,value:next.get(key)??null}));
 }
 
-export async function storeChanges(projectId:string,previous:Awaited<ReturnType<typeof captureProject>>,next:Snapshot,readFile:(ref:Media)=>Promise<Blob>){
+export async function storeChanges(projectId:string,previous:Awaited<ReturnType<typeof captureProject>>,next:Snapshot,readFile:(ref:Media)=>Promise<Blob>,verifyStoredPdfs=false){
  const changes=difference(previous.state,next);
  if(!changes.length)return;
- const prepared:{key:string;name:TableName;id:string;decoded:Row|null}[]=[];
+ const prepared:{key:string;name:TableName;id:string;decoded:Row|null;verify?:{field:string;media:Media}}[]=[];
  for(const {key,value} of changes){
   if(!validRecord(key,value,projectId))throw Error('Ein Datensatz gehört nicht zum gewählten Projekt.');
   const {name,id}=splitKey(key);
@@ -147,11 +150,13 @@ export async function storeChanges(projectId:string,previous:Awaited<ReturnType<
    delete decoded.coverRemoved;
    decoded.deleted=false;
   }
-  prepared.push({key,name,id,decoded});
+  const field=name==='documents'?'original':name==='plans'||name==='planRevisions'?'blob':undefined;
+  const media=verifyStoredPdfs&&field?mediaReference(value?.[field]):undefined;
+  prepared.push({key,name,id,decoded,verify:field&&media&&value?.mime==='application/pdf'?{field,media}:undefined});
  }
  const tables=[...new Set(prepared.map(change=>change.name))].map(table);
  await db.transaction('rw',tables,async()=>{
-  for(const {name,id,key,decoded} of prepared){
+  for(const {name,id,key,decoded,verify} of prepared){
    const bucket=table(name);
    const current=await bucket.get(id);
    const expected=previous.raw.get(key);
@@ -163,8 +168,14 @@ export async function storeChanges(projectId:string,previous:Awaited<ReturnType<
      return same(currentValue,before);
     })()));
    if(!sameLocal)throw Error('Lokale Daten wurden während des Abgleichs geändert. Bitte erneut abgleichen.');
-   if(decoded)await bucket.put(decoded);
-   else await bucket.delete(id);
+   if(decoded){
+    await bucket.put(decoded);
+    if(verify){
+     const stored=(await bucket.get(id))?.[verify.field];
+     if(!(stored instanceof Blob)||stored.size!==verify.media.size||await Dexie.waitFor(hashBlob(stored))!==verify.media.hash)
+      throw Error('Eine PDF-Datei konnte nicht korrekt gespeichert werden. Das Paket wurde nicht übernommen.');
+    }
+   }else await bucket.delete(id);
   }
  });
 }

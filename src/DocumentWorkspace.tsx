@@ -1,6 +1,6 @@
 import {liveQuery} from 'dexie';
 import {useLoadingIndicator} from './LoadingIndicator';
-import DocumentMedia from './DocumentMedia';
+import DocumentMedia,{useDocumentUrl} from './DocumentMedia';
 import AreaHeading from './AreaHeading';
 import GuardedDialog,{useConfirmDiscard} from './GuardedDialog';
 import {downloadBlob,projectExportName} from './pdfExport';
@@ -28,7 +28,7 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
   item.partIds.join()!==suggestParts(item.file.name,parts).map(p=>p.id).join()));
  useLoadingIndicator(importing);
  const [marked,setMarked]=useState<string[]>([]),[bulkKind,setBulkKind]=useState(''),[bulkAssignment,setBulkAssignment]=useState<Assignment>(emptyAssignment),[bulkAction,setBulkAction]=useState<'add'|'remove'|'replace'>('add'),[onlyUnassigned,setOnlyUnassigned]=useState(false),[sort,setSort]=useState<'newest'|'oldest'|'name'|'kind'>('newest'),[busy,setBusy]=useState(false);
- const [items,setItems]=useState<ConstructionDocument[]>([]),[search,setSearch]=useState(''),[partFilter,setPartFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[selected,setSelected]=useState<ConstructionDocument|null>(initialDocument??null),[edit,setEdit]=useState<ConstructionDocument|null>(null),[url,setUrl]=useState('');
+ const [items,setItems]=useState<ConstructionDocument[]>([]),[search,setSearch]=useState(''),[partFilter,setPartFilter]=useState(''),[kindFilter,setKindFilter]=useState(''),[selected,setSelected]=useState<ConstructionDocument|null>(initialDocument??null),[edit,setEdit]=useState<ConstructionDocument|null>(null);
  const [picker,setPicker]=useState<{assignment:Assignment;apply:(value:Assignment)=>void}|null>(null);
  const [preview,setPreview]=useState<File|null>(null);
  useEffect(()=>{
@@ -39,7 +39,9 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
   window.addEventListener('keydown',close);
   return()=>window.removeEventListener('keydown',close);
  },[preview]);
- const media=preview||selected?.original;
+ const selectedDocument=items.find(doc=>doc.id===selected?.id)||selected;
+ const selectedUrl=useDocumentUrl(selectedDocument?.original);
+ const previewUrl=useDocumentUrl(preview||undefined);
  const assignment=(document:ConstructionDocument)=>({partIds:documentPartIds(document),buildingIds:documentBuildingIds(document)});
  const scopeNames=({partIds,buildingIds}:Assignment)=>[
   ...buildingIds.map(id=>buildings.find(b=>b.id===id)?.name),
@@ -54,7 +56,6 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
   const subscription=liveQuery(()=>db.documents.where('projectId').equals(projectId).toArray()).subscribe({next:setItems,error:error=>showError(String(error))});
   return()=>subscription.unsubscribe();
  },[projectId]);
- useEffect(()=>{if(!media){setUrl('');return}const u=URL.createObjectURL(media);setUrl(u);return()=>URL.revokeObjectURL(u)},[media]);
  const filtered=useMemo(()=>items.filter(d=>(!partFilter||documentMatchesPart(d,partFilter,parts.find(p=>p.id===partFilter)?.buildingId))&&(!kindFilter||d.kind===kindFilter)&&(!onlyUnassigned||(!documentPartIds(d).length&&!documentBuildingIds(d).length))&&(d.name+' '+d.description+' '+d.kind).toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'de'):sort==='kind'?a.kind.localeCompare(b.kind,'de')||a.name.localeCompare(b.name,'de'):sort==='oldest'?a.created-b.created:b.created-a.created),[items,parts,partFilter,kindFilter,search,onlyUnassigned,sort]);
  function suggestKind(name:string){const n=name.toLocaleLowerCase('de');
   if(/leistungserkl|\bdop\b/.test(n))return 'Leistungserklärung';
@@ -96,7 +97,20 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
   finally{setBusy(false)}
  }
  async function removeBulk(){if(!selectedIds.length||busy||!(await confirmDialog(`${selectedIds.length} Dokumente endgültig löschen?`)))return;setBusy(true);try{await db.documents.bulkDelete(selectedIds);setMarked([]);setSelected(null);await reload();onCountChange?.()}catch(e){showError('Löschen fehlgeschlagen: '+String(e))}finally{setBusy(false)}}
- async function save(){if(!edit)return;await db.documents.put(edit);setSelected(edit);setEdit(null);await reload();onCountChange?.()}
+ async function save(){
+  if(!edit)return;
+  const {id,original,...metadata}=edit;
+  try{
+   const saved=await db.transaction('rw',db.documents,async()=>{
+    const current=await db.documents.get(id);
+    if(!current||current.projectId!==projectId)throw Error('Das Dokument ist nicht mehr verfügbar.');
+    const saved={...current,...metadata};
+    await db.documents.put(saved);
+    return saved;
+   });
+   await reload();setSelected(saved);setEdit(null);onCountChange?.();
+  }catch(error){showError(String(error))}
+ }
  async function remove(d:ConstructionDocument){if(!(await confirmDialog(`Dokument „${d.name}“ endgültig löschen?`)))return;await db.documents.delete(d.id);setSelected(null);await reload();onCountChange?.()}
  const download=(d:ConstructionDocument)=>downloadBlob(d.original,projectExportName(d.name,shortName));
  return <section className="section doc-workspace"><div className="parts-heading"><div><AreaHeading area="Qualitätsnachweise"/><p>Originaldateien lokal speichern und Bauteilen zuordnen.</p></div><label className="primary doc-upload"><Upload size={17}/> Dokumente hinzufügen<input hidden multiple type="file" accept="application/pdf,image/*" onChange={e=>{queueFiles(e.target.files);e.target.value=''}}/></label></div>
@@ -129,14 +143,14 @@ export default function DocumentWorkspace({shortName,projectId,parts,buildings,i
  {selectedIds.length>0&&<div className="doc-bulk-panel"><strong><CheckSquare size={17}/> Stapelbearbeitung ({selectedIds.length})</strong><label>Dokumentart<select value={bulkKind} onChange={e=>setBulkKind(e.target.value)}><option value="">Unverändert</option>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>{assignmentButton(bulkAssignment,setBulkAssignment)}<label>Zuordnung<select value={bulkAction} onChange={e=>setBulkAction(e.target.value as typeof bulkAction)}><option value="add">Hinzufügen</option><option value="remove">Entfernen</option><option value="replace">Alle ersetzen</option></select></label><button type="button" className="primary" disabled={busy||(!bulkKind&&!hasBulkAssignment)} onClick={applyBulk}>Änderungen anwenden</button><button type="button" className="danger" disabled={busy} onClick={removeBulk}><Trash2 size={15}/> Auswahl löschen</button></div>}
  <p className="doc-hint">Dokumentarten werden beim Hochladen anhand des Dateinamens vorgeschlagen. Bitte fachlich prüfen.</p>
  <div className="doc-grid">{filtered.map(d=><div key={d.id} className="doc-tile-wrap"><label className="doc-tile-check" title="Dokument auswählen"><input aria-label={d.name+" auswählen"} type="checkbox" checked={marked.includes(d.id)} onChange={e=>setMarked(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id))}/></label><button className="doc-tile" onClick={()=>setSelected(d)}><span className="doc-icon"><FileText size={27}/></span><strong title={d.name}>{d.name}</strong><small>{d.kind} · {scopeNames(assignment(d))}</small><small>{new Date(d.created).toLocaleDateString('de-DE')}</small></button></div>)}{!filtered.length&&<div className="doc-empty">Keine Dokumente gefunden. Lade Lieferscheine, Nachweise oder Prüfprotokolle hoch.</div>}</div>
- {selected&&<div className="modalback doc-modalback" onClick={()=>setSelected(null)}><div className="doc-dialog" onClick={e=>e.stopPropagation()}><div className="doc-dialog-head"><div><strong>{selected.name}</strong><small>{selected.kind}</small></div><div className="doc-dialog-actions"><button onClick={()=>setEdit({...selected})}>Bearbeiten</button><button onClick={()=>download(selected)} title="Original herunterladen"><Download size={18}/></button><button className="danger" onClick={()=>remove(selected)} title="Löschen"><Trash2 size={18}/></button><button onClick={()=>setSelected(null)} title="Schließen"><X size={20}/></button></div></div><DocumentMedia url={url} name={selected.name} mime={selected.mime}/><div className="doc-foot"><span>{scopeNames(assignment(selected))} · {selected.description||'Keine Beschreibung'}</span><a href={url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Separat öffnen</a></div></div></div>}
+ {selectedDocument&&<div className="modalback doc-modalback" onClick={()=>setSelected(null)}><div className="doc-dialog" onClick={e=>e.stopPropagation()}><div className="doc-dialog-head"><div><strong>{selectedDocument.name}</strong><small>{selectedDocument.kind}</small></div><div className="doc-dialog-actions"><button onClick={()=>setEdit({...selectedDocument})}>Bearbeiten</button><button onClick={()=>download(selectedDocument)} title="Original herunterladen"><Download size={18}/></button><button className="danger" onClick={()=>remove(selectedDocument)} title="Löschen"><Trash2 size={18}/></button><button onClick={()=>setSelected(null)} title="Schließen"><X size={20}/></button></div></div><DocumentMedia url={selectedUrl} blob={selectedDocument.original} name={selectedDocument.name} mime={selectedDocument.mime}/><div className="doc-foot"><span>{scopeNames(assignment(selectedDocument))} · {selectedDocument.description||'Keine Beschreibung'}</span><a href={selectedUrl||undefined} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Separat öffnen</a></div></div></div>}
  {edit&&<GuardedDialog value={edit} onDiscard={()=>setEdit(null)}>{requestClose=><form className="modal small" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();save()}}><div className="modal-head"><h2>Dokument bearbeiten</h2><button type="button" aria-label="Schließen" onClick={requestClose}><X size={20}/></button></div><label>Dateiname<input required value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value})}/></label><label>Dokumentart<select value={edit.kind} onChange={e=>setEdit({...edit,kind:e.target.value})}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label>{assignmentButton(assignment(edit),value=>setEdit(assignDocumentScope(edit,value.partIds,value.buildingIds)))}<label>QS-Ablagekategorie<select value={edit.archiveCategoryId||''} onChange={e=>setEdit({...edit,archiveCategoryId:e.target.value})}><option value="">Noch nicht zugeordnet</option>{categoryLabels.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><label>Beschreibung<textarea value={edit.description} onChange={e=>setEdit({...edit,description:e.target.value})}/></label><div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary" type="submit">Speichern</button></div></form>}</GuardedDialog>}
  {preview&&<div className="modalback doc-modalback" onClick={event=>{if(event.target===event.currentTarget)setPreview(null)}}>
   <div className="doc-dialog" role="dialog" aria-modal="true" aria-label="Dokumentvorschau">
    <div className="doc-dialog-head"><div><strong>{preview.name}</strong><small>Vorschau vor dem Import</small></div>
     <div className="doc-dialog-actions"><button type="button" onClick={()=>setPreview(null)} aria-label="Schließen"><X size={20}/></button></div>
    </div>
-   <DocumentMedia url={url} name={preview.name} mime={preview.type}/><div className="doc-foot"><a href={url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Separat öffnen</a></div>
+   <DocumentMedia url={previewUrl} blob={preview} name={preview.name} mime={preview.type}/><div className="doc-foot"><a href={previewUrl||undefined} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Separat öffnen</a></div>
   </div>
  </div>}
  {picker&&<AccountingTreePicker title="Bauwerke / Bauteile auswählen" nodes={scopeTree(buildings,parts)}
