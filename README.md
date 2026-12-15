@@ -1,4 +1,10 @@
-# 0.41.22 – Verknüpfte Pläne und Bauwerksdetails
+# 0.41.23 – Kompakte Bauwerksansichten
+
+- Bauwerke stehen alphabetisch in kompakten, vollständig anklickbaren Karten mit Kurzbezeichnung, Name, Bauteilanzahl und optionaler Beschreibung.
+- „Bearbeiten“ und „Löschen“ stehen in der Bauwerksdetailansicht. Dort sind Stammdaten, Bauteile und nach Planebene gegliederte Pläne übersichtlich angeordnet.
+- Das GitHub-Paket enthält 83 Dateien. Die Musterdateien werden beim Build automatisch entpackt.
+
+## 0.41.22 – Verknüpfte Pläne und Bauwerksdetails
 
 - Bauwerks- und Bauteilmarkierungen öffnen im Planviewer eine nach Planebene sortierte Planliste. Der Rücksprung stellt die bisherige Seite und den bisherigen Planausschnitt wieder her.
 - Die digitale Bauteilakte zeigt zugeordnete und markierte Pläne im Reiter „Pläne“. Weitere Bauwerkspläne stehen in einem aufklappbaren Abschnitt.
@@ -411,7 +417,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.22 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.23 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
@@ -434,6 +440,8 @@ npm run build
 ```
 
 Für GitHub Pages den Workflow `.github/workflows/deploy.yml` verwenden. Die veröffentlichte Anwendung läuft im Browser; Projektdateien liegen lokal in IndexedDB. Vor Änderungen oder Neuimporten Projekt-Backup erstellen.
+
+Die Dateien des Musterprojekts liegen gebündelt in `demo-assets.json.gz`. Vite entpackt sie beim Start der Entwicklungsumgebung und beim Build automatisch nach `src/demo-assets-generated/`. Für den GitHub-Upload genügt der entpackte Inhalt des Release-Pakets mit seiner Ordnerstruktur.
 
 **Wichtig zur LV-Summe:** Der Mengenparser interpretiert `1.000` als Menge `1`. Bereits zuvor falsch importierte Datensätze werden nicht stillschweigend umgerechnet. Die Vertragssumme berechnet sich aus der Summe von Vertragsmenge × Einheitspreis. Bei Abweichungen LV-Daten prüfen und korrigieren.
 

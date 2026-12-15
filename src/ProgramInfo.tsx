@@ -22,7 +22,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Verknüpfte Pläne lassen sich im Planviewer, in den Bauwerksdetails und in der Bauteilakte direkt öffnen.</p>
+   <p>Kompakte Bauwerkskarten führen zur Detailansicht mit Stammdaten, Bauteilen und Plänen. Dort lassen sich Bauwerke bearbeiten und löschen.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

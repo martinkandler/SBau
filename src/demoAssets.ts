@@ -1,6 +1,6 @@
 import type {Plan} from './db';
 
-const files = import.meta.glob<string>('./demo-assets/*', {
+const files = import.meta.glob<string>('./demo-assets-generated/*', {
   eager: true,
   import: 'default',
   query: '?url&no-inline',
@@ -64,7 +64,7 @@ export const demoDocuments = [
 export const demoRevision = '01_Bauwerksuebersicht_Vorabzug.pdf';
 
 export async function loadDemoAsset(name: string) {
-  const url = files['./demo-assets/' + name];
+  const url = files['./demo-assets-generated/' + name];
   if (!url) throw new Error('Musterdatei fehlt im Paket: ' + name);
   const response = await fetch(url);
   const mime = name.endsWith('.pdf')?PDF:name.endsWith('.png')?'image/png':name.endsWith('.csv')?'text/csv':'image/jpeg';

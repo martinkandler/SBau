@@ -1,7 +1,5 @@
-# 0.41.22 – Verknüpfte Pläne und Bauwerksdetails
+# 0.41.23 – Kompakte Bauwerksansichten
 
-- Bauwerks- und Bauteilmarkierungen öffnen im Planviewer eine nach Planebene sortierte Planliste. Der Rücksprung stellt die bisherige Seite und den bisherigen Planausschnitt wieder her.
-- Die digitale Bauteilakte zeigt zugeordnete und markierte Pläne im Reiter „Pläne“. Weitere Bauwerkspläne stehen in einem aufklappbaren Abschnitt.
-- Bauwerksdetails zeigen Stammdaten, durchsuchbare Bauteile sowie zugehörige Pläne mit Plannummer und Revision.
-- Die drei Schaltflächen für neue Projekte, Papierkorb und Projektöffnung haben auf der Startseite dieselbe Höhe.
-
+- Bauwerke stehen alphabetisch in kompakten, vollständig anklickbaren Karten mit Kurzbezeichnung, Name, Bauteilanzahl und optionaler Beschreibung.
+- „Bearbeiten“ und „Löschen“ stehen in der Bauwerksdetailansicht. Dort sind Stammdaten, Bauteile und nach Planebene gegliederte Pläne übersichtlich angeordnet.
+- Das GitHub-Paket enthält 83 Dateien. Die Musterdateien werden beim Build automatisch entpackt.
