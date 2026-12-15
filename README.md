@@ -1,4 +1,11 @@
-# 0.41.21 – PDF-Dateien in Projektpaketen
+# 0.41.22 – Verknüpfte Pläne und Bauwerksdetails
+
+- Bauwerks- und Bauteilmarkierungen öffnen im Planviewer eine nach Planebene sortierte Planliste. Der Rücksprung stellt die bisherige Seite und den bisherigen Planausschnitt wieder her.
+- Die digitale Bauteilakte zeigt zugeordnete und markierte Pläne im Reiter „Pläne“. Weitere Bauwerkspläne stehen in einem aufklappbaren Abschnitt.
+- Bauwerksdetails zeigen Stammdaten, durchsuchbare Bauteile sowie zugehörige Pläne mit Plannummer und Revision.
+- Die drei Schaltflächen für neue Projekte, Papierkorb und Projektöffnung haben auf der Startseite dieselbe Höhe.
+
+## 0.41.21 – PDF-Dateien in Projektpaketen
 
 - Beim Paketimport werden Dateien unabhängig von der Paketdatei gespeichert. PDF-Pläne, PDF-Revisionen und PDF-Nachweise werden beim Speichern anhand des Dateiverweises geprüft.
 - Dokumentvorschau und Link zum separaten Öffnen verwenden dieselbe ausgewählte Datei. Beim Bearbeiten der Dokumentangaben bleibt die aktuell gespeicherte Originaldatei erhalten.
@@ -404,7 +411,7 @@ Offlinefähige digitale Baustellenakte. Dokumentenimport mit Bauteilzuordnung, Q
 
 # sbau.akte – Digitale Baustellendokumentation
 
-**Aktuelle Version: 0.41.21 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
+**Aktuelle Version: 0.41.22 (Entwicklungsstand)** · React, TypeScript, Vite, Dexie/IndexedDB
 
 ## Funktionsumfang
 - Projekt-Dashboard, Projektverwaltung und JSON-Sicherung
