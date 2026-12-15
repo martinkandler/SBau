@@ -4,19 +4,21 @@ import {documentBuildingIds} from './documentLinks';
 import GuardedDialog from './GuardedDialog';
 import DocumentMedia from './DocumentMedia';
 import BuildingEditor from './BuildingEditor';
-import {planBuildingIds,planPartIds} from './planLinks';
+import RelatedPlanList from './RelatedPlanList';
+import {planBuildingIds,planPartIds,planLevels as levels,planNameOrder,relatedPlans} from './planLinks';
 import {showError} from './dialogs';
 import {effectiveCategories} from './categoryService';
 import {confirmDialog,notify,requestText} from './dialogs';
 import {useEffect,useState} from 'react';
 import {Building2,Plus,Pencil,Trash2,MapPinned,Layers,History,CheckCircle2,Search,Move,Shapes} from 'lucide-react';
 import {db,DEFAULT_BUILDING_COLOR,uid,type Building,type Plan,type Part,type Category,type PlanArea,type PlanRevision} from './db';
-const levels=[['overview','Übersichtspläne'],['building','Bauwerkspläne'],['part','Bauteilpläne'],['detail','Detailpläne']] as const;
 const types=['Entwurfsplan','Ausführungsplan','Werkplan'];
 const statuses=['In Bearbeitung','In Prüfung','Freigegeben','Nicht freigegeben'];
 const shapes=['Kreis','Quadrat','Rechteck','Dreieck','Oval','Raute','Wolke'];
-type Props={projectId:string;plans:Plan[];parts:Part[];categories:Category[];onReload:()=>Promise<void>;tab:'buildings'|'plans'|'parts';onAsBuilt?:(planId:string)=>void;onOpenPlan?:(planId:string)=>void};
-export default function StructureWorkspace({projectId,plans,parts,categories,onReload,tab,onOpenPlan,onAsBuilt}:Props){
+export type BuildingSelection={id:string;query:string};
+type BuildingNavigation={selection:BuildingSelection;setSelection:(value:BuildingSelection)=>void;markers:PlanArea[];onOpenPart:(part:Part)=>void};
+type Props={buildingNavigation?:BuildingNavigation;projectId:string;plans:Plan[];parts:Part[];categories:Category[];onReload:()=>Promise<void>;tab:'buildings'|'plans'|'parts';onAsBuilt?:(planId:string)=>void;onOpenPlan?:(planId:string)=>void};
+export default function StructureWorkspace({projectId,plans,parts,categories,onReload,tab,onOpenPlan,onAsBuilt,buildingNavigation}:Props){
  const [buildings,setBuildings]=useState<Building[]>([]),[revisions,setRevisions]=useState<PlanRevision[]>([]),[areas,setAreas]=useState<PlanArea[]>([]),[chosen,setChosen]=useState(''),[filter,setFilter]=useState('');
  const [planArchiveCategories,setPlanArchiveCategories]=useState<import('./db').AppCategory[]>([]);
  useEffect(()=>{void effectiveCategories('plan',projectId).then(setPlanArchiveCategories)},[projectId]);
@@ -108,8 +110,40 @@ export default function StructureWorkspace({projectId,plans,parts,categories,onR
   if(unassigned.length)planGroups.push({id:'unassigned',name:'Ohne Zuordnung',plans:unassigned});
  }
  const active=plans.find(p=>p.id===chosen)||plans[0];
+ const pickedBuilding=buildings.find(item=>item.id===buildingNavigation?.selection.id);
+ const buildingParts=pickedBuilding?parts.filter(item=>item.buildingId===pickedBuilding.id).sort(planNameOrder):[];
+ const buildingQuery=buildingNavigation?.selection.query.trim().toLocaleLowerCase('de')||'';
+ const shownParts=buildingParts.filter(part=>[part.name,part.shortName,part.number].some(text=>text?.toLocaleLowerCase('de').includes(buildingQuery)));
  return <section className="section structure"><div className="parts-heading"><div><AreaHeading area={tab==='buildings'?'Bauwerke':tab==='parts'?'Bauteile':'Planverwaltung'}/><p>Projektstruktur, eindeutige Zuordnung und nachvollziehbare Planrevisionen.</p></div></div>
- {tab==='buildings'&&<><div className="structure-actions"><button className="primary" onClick={()=>setBuildingDraft({id:uid(),projectId,name:'',shortName:'',description:'',created:Date.now(),color:DEFAULT_BUILDING_COLOR})}><Plus size={16}/> Bauwerk hinzufügen</button></div><div className="structure-grid">{buildings.map(b=><div className="structure-card" key={b.id}><div className="structure-card-title"><Building2 size={19}/><strong>{b.shortName}</strong><span>{parts.filter(p=>p.buildingId===b.id).length} Bauteile</span></div><h3>{b.name}</h3><p>{b.description||'Keine Beschreibung'}</p><div className="structure-card-actions"><button onClick={()=>setBuildingDraft({...b})}><Pencil size={15}/> Bearbeiten</button><button className="danger" onClick={()=>deleteBuilding(b)}><Trash2 size={15}/> Löschen</button></div></div>)}</div>{!buildings.length&&<p>Lege zuerst ein Bauwerk an. Anschließend können Bauteile und Pläne zugeordnet werden.</p>}</>}
+ {tab==='buildings'&&<><div className="structure-actions"><button className="primary" onClick={()=>setBuildingDraft({id:uid(),projectId,name:'',shortName:'',description:'',created:Date.now(),color:DEFAULT_BUILDING_COLOR})}><Plus size={16}/> Bauwerk hinzufügen</button></div>{pickedBuilding&&buildingNavigation&&onOpenPlan?<article className="structure-detail building-detail">
+  <button type="button" onClick={()=>buildingNavigation.setSelection({id:'',query:''})}>← Alle Bauwerke</button>
+  <div className="detail-heading"><div><h2>{pickedBuilding.name}</h2><button type="button" onClick={()=>setBuildingDraft({...pickedBuilding})}><Pencil size={15}/> Bearbeiten</button></div></div>
+  <dl><dt>Kurzbezeichnung</dt><dd>{pickedBuilding.shortName||'–'}</dd>
+   <dt>Planfarbe</dt><dd className="building-detail-color"><span style={{background:pickedBuilding.color||DEFAULT_BUILDING_COLOR}}/>{pickedBuilding.color||DEFAULT_BUILDING_COLOR}</dd>
+   <dt>Beschreibung</dt><dd>{pickedBuilding.description||'Keine Beschreibung'}</dd></dl>
+  <div className="building-detail-sections">
+   <section aria-label="Bauteile des Bauwerks">
+    <h3>Bauteile ({buildingParts.length})</h3>
+    {!!buildingParts.length&&<input type="search" aria-label="Bauteile des Bauwerks suchen" placeholder="Name oder Kurzbezeichnung …"
+     value={buildingNavigation.selection.query} onChange={event=>buildingNavigation.setSelection({id:pickedBuilding.id,query:event.target.value})}/>}
+    <div className="related-plan-items">
+     {shownParts.map(part=><button type="button" className="plan-list-item" key={part.id} onClick={()=>buildingNavigation.onOpenPart(part)}>
+      <span>{part.name}</span><small>{part.shortName||part.number}</small>
+     </button>)}
+    </div>
+    {!shownParts.length&&<p>{buildingParts.length?'Keine passenden Bauteile.':'Keine Bauteile zugeordnet.'}</p>}
+   </section>
+   <section aria-label="Pläne des Bauwerks"><h3>Pläne</h3>
+    <RelatedPlanList entries={relatedPlans({type:'building',id:pickedBuilding.id},plans,parts,buildingNavigation.markers)} onOpen={onOpenPlan}/>
+   </section>
+  </div>
+ </article>:<div className="structure-grid">{buildings.map(b=><div className="structure-card" key={b.id}>
+  <button type="button" className="building-card-open" aria-label={'Bauwerksdetails '+b.name} onClick={()=>buildingNavigation?.setSelection({id:b.id,query:''})}>
+   <span className="structure-card-title"><Building2 size={19}/><strong>{b.shortName}</strong><span>{parts.filter(p=>p.buildingId===b.id).length} Bauteile</span></span>
+   <strong className="building-card-name">{b.name}</strong><span>{b.description||'Keine Beschreibung'}</span>
+  </button>
+  <div className="structure-card-actions"><button onClick={()=>setBuildingDraft({...b})}><Pencil size={15}/> Bearbeiten</button><button className="danger" onClick={()=>deleteBuilding(b)}><Trash2 size={15}/> Löschen</button></div>
+ </div>)}</div>}{!buildings.length&&<p>Lege zuerst ein Bauwerk an. Anschließend können Bauteile und Pläne zugeordnet werden.</p>}</>}
  {tab==='parts'&&<><div className="structure-actions"><button className="primary" onClick={()=>setPartDraft({id:uid(),projectId,planId:'',name:'',shortName:'',buildingId:buildings[0]?.id||'',categoryId:categories[0]?.id||'',description:'',x:0.5,y:0.5,pinShape:'Kreis',pinOpacity:100})}><Plus size={16}/> Bauteil anlegen</button><label><Search size={16}/><input placeholder="Bauteile suchen" value={filter} onChange={e=>setFilter(e.target.value)}/></label></div><div className="structure-grid">{parts.filter(p=>(p.name+' '+p.shortName).toLowerCase().includes(filter.toLowerCase())).map(p=><div className="structure-card" key={p.id}><div className="structure-card-title"><Shapes size={18}/><strong>{p.shortName||p.number||'–'}</strong></div><h3>{p.name}</h3><p>{buildings.find(b=>b.id===p.buildingId)?.name||'Keinem Bauwerk zugeordnet'}</p><p>{categories.find(c=>c.id===p.categoryId)?.name||'Ohne Kategorie'}</p><button onClick={()=>setPartDraft({...p,shortName:p.shortName||p.number?.slice(0,5)||''})}><Pencil size={15}/> Bearbeiten</button><button className="danger" onClick={async()=>{if(!(await confirmDialog('Bauteil löschen? Verknüpfte Nachweise müssen anschließend neu zugeordnet werden.')))return;await db.parts.delete(p.id);await onReload()}}><Trash2 size={15}/> Löschen</button></div>)}</div></>}
  {tab==='plans'&&<><div className="structure-actions"><button className="primary" onClick={()=>{setAddOpen(true)}}><Plus size={16}/> Plan hinzufügen</button><label>Ansicht<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="level">Alle Pläne</option><option value="building">Nach Bauwerk</option><option value="part">Nach Bauteil</option></select></label></div>{addOpen&&<GuardedDialog value={importDraft} disabled={importSaving} onDiscard={()=>{setImportDraft(null);setAddOpen(false)}}>{requestClose=>
   <form className="modal plan-import" role="dialog" aria-modal="true" aria-labelledby="plan-import-title" onSubmit={event=>{event.preventDefault();void addPlan()}}>

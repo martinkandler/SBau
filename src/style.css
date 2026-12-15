@@ -1212,3 +1212,43 @@ body:has(.modalback,.photo-editor,.field-sketch-expanded,[role=alertdialog]) :is
 .lv-picker-detail button{margin-top:8px}
 .billing-sheet-table th:first-child{white-space:nowrap}
 .billing-sheet-table th.billing-amount,.accounting-review-table th.billing-amount{white-space:normal}
+
+.home-project-actions>button,.home-project-actions>.open-project-menu>summary{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ height:max(44px,var(--control-height,42px));min-height:max(44px,var(--control-height,42px));
+ padding-block:0;line-height:1.3;
+}
+.planstage{touch-action:auto}
+.viewer-related-panel{
+ position:absolute;z-index:6;inset:10px 10px auto auto;
+ width:min(385px,calc(100% - 20px));max-height:calc(100% - 20px);
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:12px;border:1px solid var(--border);border-radius:12px;
+ background:var(--surface);color:var(--field-text);cursor:default;
+ box-shadow:0 6px 26px #0005;
+}
+.viewer-related-panel .panel-title{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.viewer-related-panel h3{margin:2px 0 8px;overflow-wrap:anywhere}
+.planstage.max .viewer-related-panel{top:64px;max-height:calc(100% - 74px)}
+.related-plan-group h4{margin:10px 0 5px}
+.related-plan-items{display:grid;gap:4px;margin-block:6px}
+.related-plan-item{display:flex;align-items:center;gap:8px;text-align:left;width:100%}
+.related-plan-item>span{display:grid;min-width:0;flex:1}
+.related-plan-item>small{max-width:38%;text-align:right;overflow-wrap:anywhere}
+.related-plan-item[aria-current=true]{border-color:var(--accent)}
+.related-plan-inherited{padding-top:8px}
+.related-plan-inherited summary{cursor:pointer}
+.building-card-open{display:grid;gap:7px;width:100%;text-align:left;padding:4px;white-space:normal;overflow-wrap:anywhere}
+.building-card-name{font-size:1.1rem}
+.building-detail .detail-heading{margin-top:12px}
+.building-detail dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px}
+.building-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.building-detail-color{display:flex;align-items:center;gap:8px}
+.building-detail-color span{width:14px;height:14px;border:1px solid var(--border);border-radius:50%}
+.building-detail-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.building-detail-sections input{width:100%}
+@media(max-width:620px){
+ .building-detail-sections{grid-template-columns:1fr}
+ .viewer-related-panel{max-height:min(65%,500px)}
+ .viewer-back-plan span{display:none}
+}

@@ -30,7 +30,7 @@ export const TOUR_CHAPTERS:Chapter[]=[
    description:'Die Liste ist nach Bauwerk gruppiert. Du kannst nach Bezeichnung suchen und nach Bauteilkategorie filtern. Beim Anlegen wählst du ein Bauwerk und vergibst Bezeichnung, Kurzbezeichnung und Kategorie. Die Kategorie bestimmt die Farbe seiner Planmarkierungen.',
    exercise:'Suche nach „Fundament West“. Öffne das Bauteil mit der Kurzbezeichnung F01.'},
   {id:'dossier',title:'Die digitale Bauteilakte nutzen',area:parts,selector:'.dossier-tabs',
-   description:'Im Detail stehen Bauwerk, Pläne mit Markierung und weitere Stammdaten. Die Bauteilakte bündelt Status, Fotos, Dokumente und Bestandsänderungen. Ein Klick auf einen Dokumentnamen öffnet die Vorschau. Herunterladen ist eine eigene Aktion.',
+   description:'Im Detail stehen Bauwerk, Pläne mit Markierung und weitere Stammdaten. Die Bauteilakte bündelt Status, Fotos, Dokumente, Pläne und Bestandsänderungen. Ein Klick auf einen Dokumentnamen öffnet die Vorschau. Herunterladen ist eine eigene Aktion.',
    exercise:'Wähle „Fundament West“, öffne „Dokumente“ und sieh dir den Betonlieferschein an. Mit „Im Übersichtsplan“ springst du zur Markierung.'},
   {id:'part-checks',title:'Nachweise im Bauteil bestätigen',area:parts,selector:'.dossier-progress',
    description:'Die Akte erkennt passende Dateien anhand ihrer Zuordnung und Dokumentart. Im Tab „Status“ bestätigst du den Nachweis nach eigener Prüfung. „Nicht zutreffend“ nimmt eine Anforderung aus der Fortschrittsberechnung.',
@@ -50,7 +50,7 @@ export const TOUR_CHAPTERS:Chapter[]=[
    description:'Wähle oben einen Plan aus der alphabetisch sortierten Ebene. Ziehen verschiebt den Plan. Zoome mit Mausrad oder zwei Fingern am gewünschten Punkt. Plus, Minus, Einpassen und Vollbild helfen bei der Orientierung. Mehrseitige Pläne haben eine Seitennavigation. Das Fragezeichen öffnet die Bedienhilfe.',
    exercise:'Öffne den städtischen Lageplan, zoome auf die Brücke und passe den Plan wieder ein.'},
   {id:'viewer-parts',title:'Bauteile im Plan finden',area:viewer,selector:'.planbar',
-   description:'„Bauteile“ öffnet eine nach Bauwerken gruppierte Liste für den aktuellen Plan. Die Suche findet Namen und Kurzbezeichnungen. Tippe auf einen Treffer, um zur Markierung zu springen. Ein Klick auf einen Bauteil-Pin führt zur Bauteilakte.',
+   description:'„Bauteile“ öffnet eine nach Bauwerken gruppierte Liste für den aktuellen Plan. Die Suche findet Namen und Kurzbezeichnungen. Tippe auf einen Treffer, um zur Markierung zu springen. Ein Klick auf eine Markierung zeigt zugehörige Pläne und den Link zu den Details.',
    exercise:'Suche im Lageplan nach „Fundament West“ und springe zum Pin F01.'},
  ]},
  {title:'Pins, Flächen und Bestandsplanung',steps:[

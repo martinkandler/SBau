@@ -3,13 +3,13 @@ import {groupParts} from './partGroups';
 import GuardedDialog,{useConfirmDiscard} from './GuardedDialog';
 import {createPortal} from 'react-dom';
 import PdfPlanDetail from './PdfPlanDetail';
-import BuildingEditor from './BuildingEditor';
+import type {PlanSubject} from './planLinks';
 import {showError} from './dialogs';
 import {confirmDialog,notify} from './dialogs';
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {db,uid,DEFAULT_BUILDING_COLOR,type Plan,type Part,type Category,type Building,type PlanArea} from './db';
 import * as pdfjs from 'pdfjs-dist';
-import {MapPin, Pentagon, Move, Undo2, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, X, Save, Plus, Pencil, Trash2, Check, SlidersHorizontal} from 'lucide-react';
+import {ArrowLeft, MapPin, Pentagon, Move, Undo2, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, X, Save, Plus, Pencil, Trash2, Check, SlidersHorizontal} from 'lucide-react';
 /** Wählt für eine Hintergrundfarbe die Textfarbe (weiß oder dunkel) mit dem besseren Kontrast. */
 const readableOn=(hex:string)=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return '#fff';const n=parseInt(m[1],16);const f=(c:number)=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};const L=.2126*f((n>>16)&255)+.7152*f((n>>8)&255)+.0722*f(n&255);return (L+.05)*(L+.05)>.063?'#0f1b2a':'#fff'};
 pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdfjs-dist/build/pdf.worker.min.mjs',import.meta.url).toString();
@@ -17,13 +17,13 @@ export type PlanViewport = {
  view:{scale:number;tx:number;ty:number};page:number;showPins:boolean;showAreas:boolean;
  transparentPins:boolean;transparentAreas:boolean;categoryFilter:string;revision:string;showMarkTools:boolean;showViewTools:boolean;
 };
-type Props={toolbarHost?:HTMLElement|null;initialViewport?:PlanViewport;rememberViewport?:(viewport:PlanViewport)=>void;onPartFocused?:()=>void;plan:Plan;parts:Part[];categories:Category[];onCreate:(x:number,y:number,page:number)=>void;onSelect:(part:Part)=>void;focusPart?:Part|null;max:boolean;onToggleMax?:()=>void;buildings?:Building[];onReload?:()=>Promise<void>};
+type Props={onBackToPlan?:()=>void;toolbarHost?:HTMLElement|null;initialViewport?:PlanViewport;rememberViewport?:(viewport:PlanViewport)=>void;onPartFocused?:()=>void;plan:Plan;parts:Part[];categories:Category[];onCreate:(x:number,y:number,page:number)=>void;onSelect:(subject:PlanSubject)=>void;focusPart?:Part|null;max:boolean;onToggleMax?:()=>void;buildings?:Building[];onReload?:()=>Promise<void>};
 type Pt={x:number;y:number};
 type MarkerDrag={pointerId:number;origin:Pt;points:Pt[];moved:boolean;target:
  {kind:'part';id:string}|{kind:'area';id:string;vertex?:number}};
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,onSelect,focusPart,initialViewport,rememberViewport,onPartFocused,max,onToggleMax,buildings=[],onReload}:Props){
+export default function PlanViewer({onBackToPlan,toolbarHost,plan,parts,categories,onCreate,onSelect,focusPart,initialViewport,rememberViewport,onPartFocused,max,onToggleMax,buildings=[],onReload}:Props){
  const saved=initialViewport?.revision===plan.revision?initialViewport:undefined;
  const [markBuilding,setMarkBuilding]=useState('');
  const sortedBuildings=React.useMemo(()=>[...buildings].sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true,sensitivity:'base'})),[buildings]);
@@ -31,16 +31,7 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
  const availableMarkParts=markGroups.find(group=>group.id===markBuilding)?.parts||[];
  const [showMarkTools,setShowMarkTools]=useState(saved?.showMarkTools??false);
  const [showViewTools,setShowViewTools]=useState(saved?.showViewTools??false);
- const [buildingDraft,setBuildingDraft]=useState<Building|null>(null);
- const openArea=(area:PlanArea)=>{
-  if(area.entityType==='building'){
-   const building=buildings.find(b=>b.id===area.entityId);
-   if(building)setBuildingDraft(building);
-  }else{
-   const part=parts.find(p=>p.id===area.entityId);
-   if(part)onSelect(part);
-  }
- };
+ const openArea=(marker:PlanArea)=>onSelect({type:marker.entityType,id:marker.entityId});
  const stage=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),pointers=useRef(new Map<number,Pt>()),gesture=useRef<{distance:number;mid:Pt;scale:number;tx:number;ty:number}|null>(null),start=useRef<Pt|null>(null);
  const [size,setSize]=useState({w:1,h:1}),[viewport,setViewport]=useState({w:1,h:1}),[view,setView]=useState(()=>saved?.view||{scale:1,tx:0,ty:0}),[page,setPage]=useState(()=>saved?.page||1),[pages,setPages]=useState(1),[pdf,setPdf]=useState<pdfjs.PDFDocumentProxy|null>(null),[detailPage,setDetailPage]=useState<pdfjs.PDFPageProxy|null>(null),[markMode,setMarkMode]=useState(false),[showPins,setShowPins]=useState(()=>saved?.showPins??true),[categoryFilter,setCategoryFilter]=useState(()=>saved?.categoryFilter??''),[polygonMode,setPolygonMode]=useState(false),[polygonTarget,setPolygonTarget]=useState(''),[polygonPoints,setPolygonPoints]=useState<Pt[]>([]),[areas,setAreas]=useState<PlanArea[]>([]),[transparentPins,setTransparentPins]=useState(()=>saved?.transparentPins??false),[transparentAreas,setTransparentAreas]=useState(()=>saved?.transparentAreas??false),[showAreas,setShowAreas]=useState(()=>saved?.showAreas??true),[moveMarkers,setMoveMarkers]=useState(false),[markTarget,setMarkTarget]=useState('part'),[markEntity,setMarkEntity]=useState(''),[addOpen,setAddOpen]=useState(false),[creating,setCreating]=useState(false),[newName,setNewName]=useState(''),[newShort,setNewShort]=useState(''),[newBuilding,setNewBuilding]=useState(''),[newBuildingColor,setNewBuildingColor]=useState(DEFAULT_BUILDING_COLOR),[areaColor,setAreaColor]=useState('#2674c7'),[editArea,setEditArea]=useState('');
  const [showVertices,setShowVertices]=useState(false);
@@ -238,15 +229,15 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
  const renderPartPin=(p:Part,pin?:PlanArea)=>{
   const point=pin?displayedPoints(pin)[0]:displayedPin(p);
   return <button type="button" className="plan-pin" key={pin?.id||p.id} style={{left:`${point.x*100}%`,top:`${point.y*100}%`,opacity:transparentPins?.35:(p.pinOpacity??100)/100,transform:`translate(-50%,-50%) scale(${1/view.scale})`,borderRadius:p.pinShape==='Quadrat'?'2px':p.pinShape==='Rechteck'?'4px':p.pinShape==='Oval'?'50%':p.pinShape==='Raute'?'2px':p.pinShape==='Dreieck'?'2px':'50%',clipPath:p.pinShape==='Dreieck'?'polygon(50% 0%,0% 100%,100% 100%)':p.pinShape==='Raute'?'polygon(50% 0%,100% 50%,50% 100%,0% 50%)':undefined,background:partColor(p)||DEFAULT_BUILDING_COLOR,color:readableOn(partColor(p)||DEFAULT_BUILDING_COLOR)}} title={p.name}
- {...dragHandlers(pin?{kind:'area',id:pin.id}:{kind:'part',id:p.id},pin?pin.points:[p])} onContextMenu={e=>{e.preventDefault();e.stopPropagation();void deletePin(p,pin)}} onClick={e=>{e.stopPropagation();if(!moveMarkers){setSelectedPin({part:p,marker:pin});onSelect(p)}}}>{(p.shortName||p.number||p.name.slice(0,2)).slice(0,5).toUpperCase()}</button>;
+ {...dragHandlers(pin?{kind:'area',id:pin.id}:{kind:'part',id:p.id},pin?pin.points:[p])} onContextMenu={e=>{e.preventDefault();e.stopPropagation();void deletePin(p,pin)}} onClick={e=>{e.stopPropagation();if(!moveMarkers&&!markMode&&!polygonMode){setSelectedPin({part:p,marker:pin});onSelect({type:'part',id:p.id})}}}>{(p.shortName||p.number||p.name.slice(0,2)).slice(0,5).toUpperCase()}</button>;
  };
- const primaryTools=<><div className="vc-group vc-toggles">
+ const primaryTools=<>{onBackToPlan&&<button type="button" className="viewer-back-plan" title="Zurück zum vorherigen Plan" aria-label="Zurück zum vorherigen Plan" onClick={onBackToPlan}><ArrowLeft size={17}/><span>Vorheriger Plan</span></button>}<div className="vc-group vc-toggles">
  <button type="button" aria-label="Markierungen" title="Markierungen" aria-expanded={showMarkTools} aria-controls="plan-mark-tools" onClick={()=>setShowMarkTools(open=>!open)}><MapPin size={16}/><span>Markierungen</span></button>
  <button type="button" aria-label="Anzeige &amp; Filter" title="Anzeige &amp; Filter" aria-expanded={showViewTools} aria-controls="plan-view-tools" onClick={()=>setShowViewTools(open=>!open)}><SlidersHorizontal size={16}/><span>Anzeige &amp; Filter</span></button>
  </div><div className="vc-group vc-zoom"><button type="button" title="Verkleinern" aria-label="Verkleinern" onClick={()=>zoomAt(1/1.25,{x:viewport.w/2,y:viewport.h/2})}><ZoomOut size={16}/></button><span className="vc-pct">{Math.round(view.scale*100)}%</span><button type="button" title="Vergrößern" aria-label="Vergrößern" onClick={()=>zoomAt(1.25,{x:viewport.w/2,y:viewport.h/2})}><ZoomIn size={16}/></button><button type="button" title="Plan einpassen" aria-label="Plan einpassen" onClick={()=>setView({scale:1,tx:0,ty:0})}><Maximize size={16}/></button><button type="button" title="Hilfe zum Planviewer" aria-label="Hilfe zum Planviewer" onClick={()=>notify(
  polygonMode?'Eckpunkte antippen. Die Fläche per Doppelklick oder mit „Schließen“ fertigstellen.':
  markMode?'Tippe auf den Plan, um einen Pin zu setzen.':
- 'Tippe auf eine Fläche, um das zugeordnete Bauwerk oder Bauteil zu öffnen. Zum Verschieben und Ändern der Form aktiviere „Markierung verschieben“. Verwende den Rechtsklick zum Entfernen eines Pins.'
+ 'Tippe auf eine Markierung, um die zugehörigen Pläne anzuzeigen. Zum Verschieben und Ändern der Form aktiviere „Markierung verschieben“. Verwende den Rechtsklick zum Entfernen eines Pins.'
 )}>?</button>{onToggleMax&&!max&&<button type="button" title={max?'Vollbild beenden (Esc)':'Vollbild'} aria-label={max?'Vollbild beenden':'Vollbild'} aria-pressed={max} onClick={onToggleMax}>{max?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button>}</div></>;
  return <div className="viewer-wrap">{max&&<div className="plan-fullscreen-exit"><button type="button" onClick={onToggleMax}><Minimize2 size={17}/> Vollbild beenden</button></div>}<div className="viewer-controls" role="toolbar" aria-label="Planwerkzeuge">{toolbarHost&&!max?createPortal(primaryTools,toolbarHost):primaryTools}<div className="vc-group vc-main" id="plan-mark-tools" hidden={!showMarkTools}><button type="button" className={addOpen?'selected':''} onClick={()=>{void toggleMarkingAfterDiscard()}}><Plus size={16}/> Markierung hinzufügen</button>{addOpen&&<><select aria-label="Markierungsobjekt" value={markTarget} disabled={polygonMode} onChange={event=>{
   setMarkTarget(event.target.value);setMarkBuilding('');setMarkEntity('');setPolygonTarget('');setMarkMode(false);
@@ -326,5 +317,5 @@ export default function PlanViewer({toolbarHost,plan,parts,categories,onCreate,o
   const legacy=part.planId===plan.id&&(part.page||1)===page&&part.x>=0&&part.y>=0;
   return [...(legacy?[renderPartPin(part)]:[]),...pins.map(pin=>renderPartPin(part,pin))];
  })}</div>
- {buildingDraft&&<BuildingEditor building={buildingDraft} onClose={()=>setBuildingDraft(null)} onSaved={async()=>{await onReload?.()}}/>}{pdf&&pages>1&&<div className="viewer-pages"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>‹</button>Seite {page} / {pages}<button disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></div>}{showPins&&<div className="viewer-pin-count">{parts.filter(p=>(!categoryFilter||p.categoryId===categoryFilter)&&((p.planId===plan.id&&(p.page||1)===page&&p.x>=0&&p.y>=0)||areas.some(area=>area.entityType==='part'&&area.entityId===p.id&&area.markerType==='pin'&&area.page===page))).length} Bauteile auf dieser Seite</div>}</div></div>
+ {pdf&&pages>1&&<div className="viewer-pages"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>‹</button>Seite {page} / {pages}<button disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></div>}{showPins&&<div className="viewer-pin-count">{parts.filter(p=>(!categoryFilter||p.categoryId===categoryFilter)&&((p.planId===plan.id&&(p.page||1)===page&&p.x>=0&&p.y>=0)||areas.some(area=>area.entityType==='part'&&area.entityId===p.id&&area.markerType==='pin'&&area.page===page))).length} Bauteile auf dieser Seite</div>}</div></div>
 }
