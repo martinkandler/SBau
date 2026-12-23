@@ -13,6 +13,7 @@ export function parseQuantity(text:unknown):number|undefined{
 }
 
 export function entryAmount(entry:AccountingEntry,position?:LVPosition):number|undefined{
+ if(entry.entryType==='Hinweis'||entry.extraPositionIds?.length)return;
  if(!position||!Number.isFinite(position.unitPrice)||position.rowType==='Titel'||position.rowType==='Untertitel')return;
  const quantity=parseQuantity(entry.quantityText);
  if(quantity===undefined)return;

@@ -1,3 +1,4 @@
+import PartLV from './PartLV';
 import RelatedPlanList from './RelatedPlanList';
 import type {RelatedPlan} from './planLinks';
 import DocumentMedia,{useDocumentUrl} from './DocumentMedia';
@@ -12,9 +13,9 @@ import {db,type Part,type Photo,type ConstructionDocument,type AsBuiltChange,typ
 import {detectEvidence,evidence as checklist,evidenceStatus,saveEvidenceCheck,type EvidenceKey} from './evidence';
 import {showError} from './dialogs';
 
-type Props={shortName?:string;onRecordWork:()=>void;part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];related:RelatedPlan[];onOpenRelated:(id:string)=>void;onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
-export default function PartDossier({shortName,part,photos,documents,plans,related,onOpenRelated,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
- const [tab,setTab]=useState<'status'|'photos'|'documents'|'plans'|'changes'>('status');
+type Props={onChanged:()=>Promise<void>;shortName?:string;onRecordWork:()=>void;part:Part;photos:Photo[];documents:ConstructionDocument[];plans:Plan[];related:RelatedPlan[];onOpenRelated:(id:string)=>void;onOpenPhotos:()=>void;onOpenDocuments:()=>void;onOpenPlan:()=>void};
+export default function PartDossier({onChanged,shortName,part,photos,documents,plans,related,onOpenRelated,onOpenPhotos,onOpenDocuments,onOpenPlan,onRecordWork}:Props){
+ const [tab,setTab]=useState<'status'|'photos'|'documents'|'plans'|'changes'|'billing'>('status');
  const [checks,setChecks]=useState<PartCheck[]>([]);
  const [previewId,setPreviewId]=useState('');
  const [saving,setSaving]=useState(false);
@@ -42,7 +43,8 @@ export default function PartDossier({shortName,part,photos,documents,plans,relat
  return <section className="dossier"><div className="dossier-heading"><div><h3>Digitale Bauteilakte</h3><p>Alle zugeordneten Nachweise an einem Ort</p></div><div className="dossier-actions"><button type="button" onClick={onOpenPlan}>Im Übersichtsplan</button><button type="button" className="primary" onClick={onRecordWork}>Leistung erfassen</button></div></div>
  <div className="dossier-progress" aria-label={`Dokumentationsstand ${percentage} Prozent`}><div><strong>Dokumentationsstand: {percentage}%</strong><span>{completed} von {required} zutreffenden Nachweisen bestätigt</span></div><progress value={required?completed:1} max={required||1}/></div>
  <p className="dossier-status-hint">Automatisch erkannt: {automatic.size} von {required} zutreffenden Nachweisarten. Die Erkennung basiert auf Zuordnung und Dokumentart, nicht auf einer fachlichen Prüfung. Manuelle Häkchen bleiben unabhängig davon.</p><div className="dossier-stats"><span><strong>{partPhotos.length}</strong> Fotos</span><span><strong>{partDocs.length}</strong> Dokumente</span><span><strong>{changes.length}</strong> Bestandsänderungen</span></div>
- <div className="dossier-tabs" role="tablist" aria-label="Inhalt der Bauteilakte">{([['status','Status'],['photos','Fotos'],['documents','Dokumente'],['plans','Pläne'],['changes','Bestandsänderungen']] as const).map(([id,label])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} key={id} onClick={()=>setTab(id)}>{label}</button>)}</div>
+ <div className="dossier-tabs" role="tablist" aria-label="Inhalt der Bauteilakte">{([['status','Status'],['photos','Fotos'],['documents','Dokumente'],['plans','Pläne'],['changes','Bestandsänderungen'],['billing','LV & Abrechnung']] as const).map(([id,label])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} key={id} onClick={()=>setTab(id)}>{label}</button>)}</div>
+ {tab==='billing'&&<PartLV key={part.id} part={part} onChanged={onChanged}/>}
  {tab==='status'&&<div className="dossier-content"><p className="dossier-status-hint">Bestätige die vorhandenen Nachweise manuell. Die Häkchen sind eine Dokumentationshilfe und keine automatische Qualitäts- oder Vollständigkeitsprüfung.</p><div className="dossier-checklist">{checklist.map(([key,label])=><div key={key} className="dossier-check evidence-check">
   <label><input type="checkbox" checked={!excluded.has(key)&&!!checks.find(c=>c.key===key)?.done} disabled={saving||excluded.has(key)} onChange={e=>void toggle(key,{done:e.target.checked})}/>
    <span className="evidence-description"><strong>{label}</strong>{!excluded.has(key)&&<small>{automatic.has(key)?'Datei erkannt':'Kein zugeordneter Nachweis erkannt'}</small>}</span>

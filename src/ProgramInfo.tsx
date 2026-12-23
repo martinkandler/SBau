@@ -12,6 +12,7 @@ const modules=[
  ['Gesamtdokumentation','Fotos und Nachweise als Projekt-, Bauwerks- oder Bauteilbericht exportieren. Inhaltsverzeichnis, Deckblätter und Planausschnitte lassen sich einstellen.'],
  ['Leistungsverzeichnis','Hauptvertrag und Nachträge aus GAEB/RIBX81, Excel oder CSV importieren. Titelsummen einsehen und Leistungen direkt aus einer Position erfassen.'],
  ['Abrechnungsvorbereitung für iTWO','Leistungen und Feldaufmaße mit Anlagen erfassen, Nettobeträge prüfen und Abrechnungszettel als PDF oder ZIP exportieren.'],
+ ['Abschlagsrechnungen','Kumulierte Rechnungsmengen aus einer XML mit eingebettetem Rechnungs-LV übernehmen. Zuwächse je Position mit der Zuarbeit vergleichen, Differenzen vermerken und offene Mengen übertragen.'],
  ['Projektsicherung und Abgleich','Vollständige Sicherungen exportieren und importieren. Geänderte Datensätze und neue Dateien über einen verbundenen Ordner oder manuell über Änderungsdateien zwischen Geräten abgleichen.'],
 ];
 
@@ -22,7 +23,7 @@ export default function ProgramInfo(){
   </div></div>
   <div className="program-info-update"><History size={19}/><div>
    <strong>Aktuell in Version {APP_VERSION}</strong>
-   <p>Kompakte Bauwerkskarten führen zur Detailansicht mit Stammdaten, Bauteilen und Plänen. Dort lassen sich Bauwerke bearbeiten und löschen.</p>
+   <p>Bauwerke und Bauteile gemeinsam verwalten, LV-Positionen je Bauteil hinterlegen und Abrechnungszettel mit Abschlagsrechnungen vergleichen. Das ZIP enthält eine Word-Datei. Beim Fotoimport wird das Aufnahmedatum geprüft.</p>
   </div></div>
   <div className="program-info-grid">{modules.map(([name,description])=>
    <article key={name}><CheckCircle2 size={17}/><div><strong>{name}</strong><p>{description}</p></div></article>

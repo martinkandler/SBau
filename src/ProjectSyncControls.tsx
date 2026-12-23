@@ -12,7 +12,7 @@ import {connectMicrosoft,graphFolder,graphStore,microsoftConfigured} from './syn
 const recordLabels:Record<string,string>={
  projects:'Projekt',buildings:'Bauwerk',parts:'Bauteil',plans:'Plan',planRevisions:'Planrevision',
  photos:'Foto',documents:'Qualitätsnachweis',lvPositions:'LV-Position',accountingEntries:'Leistung',
- accountingSheets:'Abrechnungszettel',accountingDrafts:'Leistungsentwurf',partChecks:'Nachweisstatus',
+ invoices:'Abschlagsrechnung',accountingSheets:'Abrechnungszettel',accountingDrafts:'Leistungsentwurf',partChecks:'Nachweisstatus',
  asBuilt:'Bestandsänderung',fieldCounters:'Feldaufmaßnummer',planAreas:'Planmarkierung',
 };
 const displayValue=(value:unknown):string=>{

@@ -6,12 +6,12 @@ import {db,projectDataTables as tables,type AppCategory,type Project} from './db
 const FORMAT='sbau.akte-0.40.5';
 const legacyFormats=new Set(['0.10','0.12','0.13','0.14','0.15','0.17','0.19','0.21','0.23','0.25','0.36'].map(version=>'sbau.akte-'+version));
 type TableName=typeof tables[number];
-const newerTables=new Set<TableName>(['lvImports','accountingSheets','accountingEntries','fieldCounters','accountingDrafts']);
+const newerTables=new Set<TableName>(['lvImports','accountingSheets','accountingEntries','fieldCounters','accountingDrafts','invoices']);
 const legacyTables=tables.filter(name=>!newerTables.has(name));
 type BackupRow={projectId:string;id?:string;[field:string]:unknown};
 const projectTable=(name:TableName)=>db[name] as Table<BackupRow,string>;
 const mediaFields:Partial<Record<TableName,readonly string[]>>={
- plans:['blob'],planRevisions:['blob'],documents:['original'],photos:['original','annotation'],
+ invoices:['xml'],plans:['blob'],planRevisions:['blob'],documents:['original'],photos:['original','annotation'],
 };
 
 function readBase64(blob:Blob):Promise<string>{
@@ -116,7 +116,7 @@ export async function readProjectBackup(file:File){
  }
  const selected:readonly TableName[]=legacy?legacyTables:tables;
  const collections=selected.map(name=>{
-  const raw=data[name]??(legacy?[]:null);
+  const raw=data[name]??(legacy||name==='invoices'?[]:null);
   if(!Array.isArray(raw))throw Error('Die Sicherung enthält keine gültige Tabelle für '+name+'.');
   const keys=new Set<string>();
   const rows:BackupRow[]=[];

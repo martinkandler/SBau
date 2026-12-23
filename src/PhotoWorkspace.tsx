@@ -1,3 +1,4 @@
+import {captureDate} from './captureDate';
 import BuildingEditor from './BuildingEditor';
 import {createPortal} from 'react-dom';
 import {useLoadingIndicator,withLoading} from './LoadingIndicator';
@@ -92,8 +93,24 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
  const [pending,setPending]=useState<Photo[]>([]),[isNew,setIsNew]=useState(false);
  const advance=()=>{setSelected(pending[0]||null);setIsNew(pending.length>0);setPending(pending.slice(1));};
  const closeDetails=()=>{if(isNew)advance();else setSelected(null)};
- const add=async(files:FileList|null)=>{if(!files)return;const items:Photo[]=Array.from(files).filter(f=>f.type.startsWith('image/')).map(f=>({id:uid(),projectId,partId:'',buildingId:'',name:f.name,description:'',categoryId:'',location:'',captured:new Date(f.lastModified||Date.now()).toISOString().slice(0,10),created:Date.now(),original:f}));if(items.length){setUploadTotal(items.length);setSelected(items[0]);setPending(items.slice(1));setIsNew(true)}};
+ const add=async(files:FileList|null)=>{
+  if(!files)return;
+  const images=Array.from(files).filter(f=>f.type.startsWith('image/'));
+  const items:Photo[]=[];
+  setBusy(true);
+  try{
+   for(const f of images)items.push({id:uid(),projectId,partId:'',buildingId:'',name:f.name,description:'',categoryId:'',location:'',...await captureDate(f),created:Date.now(),original:f});
+   if(items.length){setUploadTotal(items.length);setSelected(items[0]);setPending(items.slice(1));setIsNew(true)}
+  }finally{setBusy(false)}
+ };
+ const acceptDate=(all:boolean)=>{
+  if(!selected?.captured)return;
+  const change=(p:Photo):Photo=>({...p,captured:selected.captured,datePending:false,dateSource:'Manuell'});
+  setSelected(change(selected));
+  if(all)setPending(rows=>rows.map(p=>p.datePending?change(p):p));
+ };
  const update=async(ph:Photo)=>{
+  if(ph.datePending||!ph.captured){notify('Bitte das Aufnahmedatum festlegen oder bestätigen.','error');return}
   if(!hasScope(ph)&&!photoLocation(ph)&&!ph.description.trim()){
    notify('Bitte mindestens „Ort/Lage“ oder „Beschreibung“ eintragen, wenn das Foto keine Zuordnung hat.','error');return;
   }
@@ -144,7 +161,10 @@ export default function PhotoWorkspace({projectId,projectName,parts,categories,p
   {item.label}: {item.value}</label>)}</fieldset>}
  <label>Bemerkungen<textarea value={reportDraft.remarks} onChange={event=>setReportDraft({...reportDraft,remarks:event.target.value})}/></label>
  <div className="modal-actions"><button type="button" onClick={requestClose}>Abbrechen</button><button className="primary">PDF herunterladen</button></div>
- </form>}</GuardedDialog>}{selected&&<GuardedDialog key={selected.id} value={selected ? {...selected,annotation:undefined}:null} onDiscard={closeDetails}>{requestClose=><div className="modal photo-detail-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><h2>Fotodetails</h2>{isNew&&uploadTotal>1&&<p role="status">Foto {uploadTotal-pending.length} von {uploadTotal}</p>}</div><button className="modal-close-x" aria-label="Schließen" onClick={requestClose}><X size={24}/></button></div><PhotoPreview photo={selected}/><label>Dateiname<input value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/></label><label>Aufnahmedatum<input type="date" value={selected.captured} onChange={e=>setSelected({...selected,captured:e.target.value})}/></label><div className="photo-create-scope">
+ </form>}</GuardedDialog>}{selected&&<GuardedDialog key={selected.id} value={selected ? {...selected,annotation:undefined}:null} onDiscard={closeDetails}>{requestClose=><div className="modal photo-detail-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><h2>Fotodetails</h2>{isNew&&uploadTotal>1&&<p role="status">Foto {uploadTotal-pending.length} von {uploadTotal}</p>}</div><button className="modal-close-x" aria-label="Schließen" onClick={requestClose}><X size={24}/></button></div><PhotoPreview photo={selected}/><label>Dateiname<input value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/></label><label>Aufnahmedatum<input type="date" value={selected.captured} onChange={e=>setSelected({...selected,captured:e.target.value,datePending:false,dateSource:'Manuell'})}/></label>
+ {selected.datePending?<div role="alert" className="ar-alert">Aufnahmedatum fehlt. Bitte Datum manuell festlegen oder das vorgeschlagene {selected.dateSource} bestätigen.
+ <button type="button" disabled={!selected.captured} onClick={()=>acceptDate(false)}>Datum bestätigen</button></div>:<small>{selected.dateSource==='EXIF'?'Aufnahmedatum aus Bildmetadaten':selected.dateSource==='Manuell'?'Datum manuell bestätigt':''}</small>}
+ {isNew&&selected.dateSource!=='EXIF'&&pending.some(p=>p.datePending)&&<button type="button" disabled={!selected.captured} onClick={()=>acceptDate(true)}>Datum für alle weiteren Fotos ohne Aufnahmedatum übernehmen</button>}<div className="photo-create-scope">
  <button type="button" onClick={()=>setNewBuilding({id:uid(),projectId,name:'',shortName:'',description:'',created:Date.now(),color:DEFAULT_BUILDING_COLOR})}>Neues Bauwerk</button>
  <button type="button" disabled={!buildings.length} onClick={()=>setNewPart({id:uid(),projectId,planId:'',name:'',shortName:'',buildingId:selectedBuildings[0]||sortedBuildings[0]?.id,categoryId:categories[0]?.id||'',description:'',x:-1,y:-1})}>Neues Bauteil</button>
  </div><div className="photo-assignment">

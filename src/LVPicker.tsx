@@ -15,9 +15,11 @@ export function buildLVTree(positions:LVPosition[]):Node[]{
  }
  return roots;
 }
-export default function LVPicker({positions,selected,onClose,onSelect}:{positions:LVPosition[];selected:string;onClose:()=>void;onSelect:(id:string)=>void}){
+export default function LVPicker({positions,selected,onClose,onSelect,preferred=[]}:{preferred?:string[];positions:LVPosition[];selected:string;onClose:()=>void;onSelect:(id:string)=>void}){
  const [query,setQuery]=useState(''),[open,setOpen]=useState<string[]>(['Vertrag','Nachtrag']);
  const [preview,setPreview]=useState('');
+ const [all,setAll]=useState(false);
+ const suggested=positions.filter(p=>!p.archived&&preferred.includes(p.id));
  const roots=buildLVTree(positions.filter(p=>!p.archived||p.id===selected));
  const q=query.trim().toLocaleLowerCase('de');
  const matches=(n:Node):boolean=>!!n.position&&(n.label+' '+(n.position.longText||'')).toLocaleLowerCase('de').includes(q)||n.children.some(matches);
@@ -40,6 +42,8 @@ export default function LVPicker({positions,selected,onClose,onSelect}:{position
  return <GuardedDialog className="modalback lv-picker-back" onDiscard={onClose}>{requestClose=><div className="modal lv-picker" role="dialog" aria-modal="true" aria-labelledby="lv-picker-title" onClick={e=>e.stopPropagation()}>
   <div className="modal-head"><h2 id="lv-picker-title">LV-Position auswählen</h2><button className="modal-close-x" onClick={requestClose} aria-label="Schließen"><X size={20}/></button></div>
   <input autoFocus aria-label="OZ, Kurztext oder Langtext suchen" placeholder="OZ, Kurztext oder Langtext suchen …" value={query} onChange={event=>{setQuery(event.target.value);setPreview('')}}/>
-  <div className="lv-tree">{roots.map(n=>render(n,0))}{q&&!roots.some(matches)&&<p>Keine Position gefunden.</p>}</div>
+  <div className="lv-tree">{!!suggested.length&&!all&&!q?<><h3>Zum Bauteil passende Positionen</h3>
+  {suggested.map(p=>render({key:p.id,position:p,label:p.oz+' – '+p.text,children:[]},0))}
+  <button type="button" onClick={()=>setAll(true)}>Gesamtes LV durchsuchen</button></>:roots.map(n=>render(n,0))}{q&&!roots.some(matches)&&<p>Keine Position gefunden.</p>}</div>
  </div>}</GuardedDialog>;
 }

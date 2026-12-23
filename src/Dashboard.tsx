@@ -1,3 +1,4 @@
+import {invoiceList,compare,counts,type Invoice} from './invoice';
 import {photoPartIds} from './photoLinks';
 import {AreaIcon} from './AreaHeading';
 import CoverPicture from './CoverPicture';
@@ -20,7 +21,7 @@ type Props={
   onNavigate:(area:string)=>void;
   onEdit:()=>void;
 };
-type Extra={changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[];checks:PartCheck[]};
+type Extra={invoices:Invoice[];changes:AsBuiltChange[];positions:LVPosition[];entries:AccountingEntry[];sheets:AccountingSheet[];checks:PartCheck[]};
 type Attention={key:string;text:string;count?:number;area:string;tone:'todo'|'warn'};
 
 const money=(v:number)=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -42,8 +43,8 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       db.lvPositions.where('projectId').equals(project.id).toArray(),
       db.accountingEntries.where('projectId').equals(project.id).toArray(),
       db.accountingSheets.where('projectId').equals(project.id).toArray(),
-      db.partChecks.where('projectId').equals(project.id).toArray()
-    ]).then(([changes,positions,entries,sheets,checks])=>{if(alive)setExtra({changes,positions,entries,sheets,checks})});
+      db.partChecks.where('projectId').equals(project.id).toArray(),invoiceList(project.id)
+    ]).then(([changes,positions,entries,sheets,checks,invoices])=>{if(alive)setExtra({changes,positions,entries,sheets,checks,invoices})});
     return()=>{alive=false};
   },[project.id]);
 
@@ -60,7 +61,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
 
   const attention=useMemo<Attention[]>(()=>{
     const items:Attention[]=[];
-    if(!buildings.length)items.push({key:'no-buildings',text:'Noch kein Bauwerk angelegt',area:'Bauwerke',tone:'todo'});
+    if(!buildings.length)items.push({key:'no-buildings',text:'Noch kein Bauwerk angelegt',area:'Bauteile',tone:'todo'});
     if(buildings.length&&!parts.length)items.push({key:'no-parts',text:'Noch keine Bauteile angelegt',area:'Bauteile',tone:'todo'});
     if(!plans.length)items.push({key:'no-plans',text:'Noch kein Plan importiert',area:'Planverwaltung',tone:'todo'});
     if(rows.length&&empty)items.push({key:'no-evidence',text:plural(empty,'Bauteil ohne jeden Nachweis','Bauteile ohne jeden Nachweis'),count:empty,area:'Nachweisübersicht',tone:'warn'});
@@ -84,7 +85,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     let missingAmounts=0;
     for(const entry of extra.entries){
       const summary=summaries.get(entry.sheetId);
-      if(!summary)continue;
+      if(!summary||!counts(entry)||entry.entryType==='Nachreichung'&&!entry.quantityText)continue;
       summary.updated=Math.max(summary.updated,entry.updated);
       const cents=entryAmount(entry,byPosition.get(entry.positionId));
       if(cents===undefined)missingAmounts++;
@@ -107,6 +108,16 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
       if(month)month.amount+=amount;
     }
     return {
+      invoice:extra.invoices.at(-1),
+      prior:extra.invoices.at(-2),
+      volume:positions.reduce((sum,p)=>sum+Math.round(p.contractQty*p.unitPrice*100),0),
+      outstanding:extra.invoices.reduce((sum,invoice,i)=>{
+       if(!i||!invoice.submission)return sum;
+       const differences=compare(invoice,extra.invoices[i-1],positions);
+       return sum+differences.reduce((value,row)=>value+(
+        (row.status==='Nicht abgerechnet'||row.status==='Mindermenge')&&!['Erledigt','Abweichung akzeptiert','Übertragen'].includes(invoice.actions[row.key]?.status)
+         ?Math.max(0,-(row.amount||0)):0),0);
+      },0),
       contract:positions.filter(p=>lvKind(p.kind)==='Vertrag').reduce((sum,p)=>sum+(p.contractQty*p.unitPrice||0),0),
       count:positions.length, latest, latestAmount:latest?summaries.get(latest.id)!.amount:0,
       totalAmount,months,missingAmounts,maxMonth:Math.max(1,...months.map(month=>Math.abs(month.amount))),sheetCount:extra.sheets.length, entryCount:extra.entries.length,
@@ -153,7 +164,7 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
     </div>
 
     <div className="dash-tiles">
-      {tiles.map(t=><button type="button" key={t.area} className="dash-tile" onClick={()=>onNavigate(t.area)}><span className="dash-ico" aria-hidden="true">{t.icon}</span><span className="dash-tile-label"><strong>{t.count}</strong><span>{t.label}</span></span><ChevronRight size={16} aria-hidden="true"/></button>)}
+      {tiles.map(t=><button type="button" key={t.area} className="dash-tile" onClick={()=>onNavigate(t.area==='Bauwerke'?'Bauteile':t.area)}><span className="dash-ico" aria-hidden="true">{t.icon}</span><span className="dash-tile-label"><strong>{t.count}</strong><span>{t.label}</span></span><ChevronRight size={16} aria-hidden="true"/></button>)}
     </div>
 
     <div className="dash-grid">
@@ -186,6 +197,16 @@ export default function Dashboard({project,parts,buildings,plans,photos,document
         <dl className="dash-facts">
           <div><dt>LV-Positionen</dt><dd>{billing.count}</dd></div>
           <div><dt>Vertragssumme netto</dt><dd>{money(billing.contract)} €</dd></div>
+           {billing.invoice&&<>
+           <div><dt>Bis {billing.invoice.number}. AR netto</dt><dd>{formatAmount(billing.invoice.total)}</dd></div>
+           {billing.prior&&<div><dt>Zuwachs seit {billing.prior.number}. AR netto</dt><dd>{formatAmount(billing.invoice.total-billing.prior.total)}</dd></div>}
+           {billing.volume>0&&<>
+            <div><dt>LV inkl. Nachträge netto</dt><dd>{formatAmount(billing.volume)}</dd></div>
+            <div><dt>Rechnerischer Rest netto</dt><dd>{formatAmount(billing.volume-billing.invoice.total)}</dd></div>
+            <div><dt>Abrechnungsstand zum Projekt-LV</dt><dd>{(billing.invoice.total/billing.volume*100).toLocaleString('de-DE',{maximumFractionDigits:1})} %</dd></div>
+           </>}
+           {extra?.invoices.some((a,i)=>i>0&&a.submission)&&<div><dt>Vrsl. offene Differenzen netto</dt><dd>{formatAmount(billing.outstanding)}</dd></div>}
+          </>}
           <div><dt>Abrechnungszettel</dt><dd>{billing.sheetCount}</dd></div>
           <div><dt>Erfasste Leistungen</dt><dd>{billing.entryCount}</dd></div>
           <div><dt>Feldaufmaße</dt><dd>{billing.fieldCount}</dd></div>

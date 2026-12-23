@@ -1281,3 +1281,70 @@ body:has(.modalback,.photo-editor,.field-sketch-expanded,[role=alertdialog]) :is
  .viewer-related-panel{max-height:min(65%,500px)}
  .viewer-back-plan span{display:none}
 }
+
+/* Abrechnung und Projektstruktur */
+.ar-tabs {border-bottom:1px solid var(--border);padding-bottom:12px}
+.ar-top,.ar-controls,.building-branch {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ar-top {justify-content:space-between;margin:16px 0}
+.ar-top h2,.ar-top p {margin:4px 0}
+.ar-top p,.ar small,.lv-assigned small {color:var(--muted)}
+.ar-controls {margin-block:12px;align-items:end}
+.ar-controls label,.ar-history label {display:grid;gap:5px;font-weight:600;max-width:100%;margin:0}
+.ar-controls :is(input,select,button),.ar-top .accounting-upload {min-height:42px;max-width:100%;min-width:0}
+.ar-top .accounting-upload {padding:10px 16px;cursor:pointer;border-radius:8px}
+.ar-numbers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:980px) {
+ .ar-numbers {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.ar-numbers strong {overflow-wrap:anywhere}
+.ar-controls>select {width:auto;max-width:100%}
+.ar-numbers>div,.ar-scroll,.lv-assigned {background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px;font-size:.9rem}
+.ar-numbers strong {display:block;margin-top:6px;font-size:1.13rem}
+.ar-scroll {overflow:auto;padding:0;max-height:62vh}
+.ar-scroll table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.ar-scroll :is(td,th) {text-align:right;padding:10px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.ar-scroll :is(td,th):first-child {text-align:left}
+.ar-scroll th {position:sticky;top:0;background:var(--surface);z-index:1}
+.ar-scroll tr:hover {background:rgba(65,140,200,.1)}
+.ar-scroll td:first-child:has(.ar-link) {min-width:245px;white-space:normal}
+.ar-scroll td small,.lv-assigned>* {display:block;margin-top:4px}
+.ar button.ar-link,.part-detail button.ar-link {display:block;white-space:normal;text-align:left;background:transparent;color:inherit;padding:0;border:none;overflow-wrap:anywhere}
+.ar-link b,.part-detail dd button.ar-link {color:var(--link-text)}
+.ar-link:hover {text-decoration:underline}
+.ar-alert {padding:12px;border-left:3px solid #ca892a;background:rgba(204,139,41,.12);margin:8px 0}
+.ar-alert button {margin:6px}
+.ar-status {border-left:4px solid #d09326;padding-left:7px}
+.ar-status[data-status="Übereinstimmung"] {border-color:#309358}
+.ar-status[data-status="Nicht abgerechnet"],.ar-status[data-status="Rückrechnung"] {border-color:#d64842}
+.ar-status[data-status="Mehrmenge"] {border-color:#288bd4}
+.ar-status[data-status="Zusätzlich abgerechnet"] {border-color:#9074d6}
+.ar-picks {overflow:auto;max-height:46vh;margin:12px 0}
+.ar-picks label {display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--border);padding:10px 4px;margin:0}
+.ar-picks input[type=checkbox] {width:18px;height:18px;min-height:18px;flex:none;margin:0}
+.ar-history progress {display:block;max-width:115px;height:7px;accent-color:var(--accent)}
+.ar-history .ar-scroll {max-height:30vh}
+.lv-assigned {margin-block:7px;overflow-wrap:anywhere}
+.parts-heading {flex-wrap:wrap}
+.parts-list .building-branch {flex-wrap:nowrap;gap:0;background:rgba(38,116,199,.13)}
+.building-branch button {border:none;background:transparent;color:var(--link-text);min-height:42px}
+.building-branch button+button {flex:1;justify-content:flex-start;text-align:left;font-weight:bold;white-space:normal;overflow-wrap:anywhere}
+.building-branch button[aria-expanded=false] svg {transform:rotate(-90deg)}
+.embedded-structure .building-detail {margin:0;padding:0;border:0}
+.embedded-structure .building-detail-sections {grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.embedded-structure .building-detail-meta {display:flex;margin:0;gap:12px}
+.structure-tree .plan-list-group summary {font-weight:700;color:var(--link-text);cursor:pointer;padding:9px 5px}
+.plan-list-group summary svg {vertical-align:middle}
+.plan-status-dot {height:10px;width:10px;background:#a5aebb;border-radius:50%;border:1px solid #ffffff88}
+.plan-status-dot[data-status="In Prüfung"] {background:#d49427}
+.plan-status-dot[data-status="Freigegeben"] {background:#2ca961}
+.plan-status-dot[data-status="Nicht freigegeben"] {background:#ce4848}
+.building-branch button[aria-pressed=true] {background:var(--menu-active);color:var(--menu-active-text)}
+.billing-position-number.multiple {white-space:normal;overflow-wrap:normal;word-break:normal}
+.ar-controls input[type=search] {flex:1 1 240px;min-width:0}
+.ar-controls label select {width:100%;min-width:0}
+@media(max-width:680px){
+ .ar-controls label,.ar-controls input[type=search],.ar-controls>select {width:100%}
+ .ar-numbers {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ar-numbers strong {font-size:.92rem;overflow-wrap:anywhere}
+ .ar-numbers>div {padding:9px;font-size:.78rem}
+}
