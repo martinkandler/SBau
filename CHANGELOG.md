@@ -1,4 +1,18 @@
-# 0.41.23 – Kompakte Bauwerksansichten
+# sbau.akte 0.42.0 – Zuarbeit und Abschlagsrechnungen
+
+## Änderungen A bis I
+
+- **A · LV am Bauteil** – Eine oder mehrere Positionen in der Bauteilakte zuordnen und auf weitere Bauteile übertragen. Bei der Erfassung schlägt die App passende Positionen vor. Das gesamte LV bleibt erreichbar.
+- **B · Soll und Ist** – Vertragsmenge, kumulierte Rechnungsmenge, Rest, Prozentstand, EP und Gesamtbetrag je Position vergleichen. Im Abgleich stehen Zuarbeit, Zuwachs, Mengen- und Wertdifferenz nebeneinander.
+- **C · Verlauf** – Abschlagsrechnungen als XML mit Rechnungs-LV importieren. Mengenverlauf je Position öffnen, Ergebnisse filtern, Vermerke hinterlegen und offene Mengen gezielt weitergeben.
+- **D · Eintragsarten** – Leistung mit LV und Menge, Aufmaß oder Nachreichung mit optionaler Positionsauswahl sowie Hinweis ohne Pflichtposition. Hinweise und Sammelaufmaße bleiben ohne Betrag.
+- **E · Übergabe** – Das ZIP enthält eine editierbare DOCX-Datei, ein PDF mit gruppiertem Anlagenverzeichnis und je Eintrag nummerierte Anlagen. Export und Übertrag bleiben getrennt.
+- **F · Aufnahmedatum** – Die App liest das EXIF-Aufnahmedatum. Fehlt es, zeigt sie die Quelle des vorgeschlagenen Datums. Bestätige oder ändere das Datum für ein Bild oder weitere Bilder ohne Aufnahmedatum.
+- **G · Bauwerke & Bauteile** – Bauwerke über die Gruppenüberschrift öffnen, bearbeiten und neue Bauwerke direkt in der gemeinsamen Ansicht anlegen.
+- **H · Planverwaltung** – Klappbare, farblich hervorgehobene Gruppen mit Anzahl, Statuspunkt und Revisionsindex je Plan.
+- **I · Dashboard** – Letzter Rechnungsstand, Zuwachs, rechnerischer Rest zum LV einschließlich Nachträgen und noch offene Wertdifferenzen aus zugeordneten Zetteln.
+
+## 0.41.23 – Kompakte Bauwerksansichten
 
 - Bauwerke stehen alphabetisch in kompakten, vollständig anklickbaren Karten mit Kurzbezeichnung, Name, Bauteilanzahl und optionaler Beschreibung.
 - „Bearbeiten“ und „Löschen“ stehen in der Bauwerksdetailansicht. Dort sind Stammdaten, Bauteile und nach Planebene gegliederte Pläne übersichtlich angeordnet.
